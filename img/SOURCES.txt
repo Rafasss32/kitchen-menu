@@ -63,8 +63,8 @@ dorado.jpg: https://commons.wikimedia.org/wiki/File:Grilled_Japanese_sea_bream.j
 berry-sauce.jpg: https://commons.wikimedia.org/wiki/File:Berry_Bliss_Panckaes_(28954625606).jpg
 baked-pear.jpg: https://commons.wikimedia.org/wiki/File:Old_Ship,_Hackney,_London_(3567953084).jpg
 urbech-toast.jpg: https://commons.wikimedia.org/wiki/File:Urbech.jpg
-lavash-khachapuri.jpg: https://commons.wikimedia.org/wiki/File:Old_Tbilisi,_Georgian_khachapuri,_Georgia.jpg
 pomidor-yumurta.jpg: https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Shakshuka_with_Mozzarella.jpg
-chakhokhbili.jpg: https://commons.wikimedia.org/wiki/File:Chakhokhbili_Closeup.jpg
-lula.jpg: https://commons.wikimedia.org/wiki/File:Lula_kebab.jpg
-lobio.jpg: https://commons.wikimedia.org/wiki/File:Lobio_Moscow_2023.jpg
+chudu-tvorog.jpg: https://commons.wikimedia.org/wiki/File:Wiki-seminar_in_Derbent_2017_06_cropped.jpg
+chudu-meat.jpg: https://commons.wikimedia.org/wiki/File:Dagestan_cuisine_in_Moscow_04.jpg
+khinkal.jpg: https://commons.wikimedia.org/wiki/File:Wiki-seminar_in_Derbent_2017_07.jpg
+kurze.jpg: https://commons.wikimedia.org/wiki/File:Курзе_-_дагестанская_кухня.jpg
