@@ -1,0 +1,1738 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF7F0">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Кухня">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Кухня · меню недели</title>
+<style>
+  :root {
+    --paper: #FBF7F0;
+    --card: #FFFFFF;
+    --ink: #2B2622;
+    --muted: #776C62;
+    --line: #E7DED1;
+    --accent: #B4532A;
+    --accent-soft: #F6E6DC;
+    --olive: #5D6A36;
+    --olive-soft: #EBEEDD;
+    --blue: #3E5C76;
+    --blue-soft: #E3EAF1;
+    --radius: 14px;
+    --serif: "Georgia", "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 17px/1.5 var(--sans);
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px 64px; }
+
+  header.top {
+    position: sticky; top: 0; z-index: 5; background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .top-inner { max-width: 980px; margin: 0 auto; padding: 14px 20px 0; }
+  .brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .brand h1 { font: 600 24px/1.2 var(--serif); margin: 0; }
+  .brand .goal { color: var(--muted); font-size: 14px; }
+  nav[role=tablist] { display: flex; gap: 4px; margin-top: 10px; overflow-x: auto; }
+  nav[role=tablist] button {
+    appearance: none; border: 0; background: none; color: var(--muted);
+    font: 500 16px var(--sans); padding: 10px 14px 12px; cursor: pointer;
+    border-bottom: 3px solid transparent; white-space: nowrap;
+  }
+  nav[role=tablist] button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); }
+  button:focus-visible, .dish:focus-visible, .chip:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  section[role=tabpanel] { padding-top: 24px; }
+  h2 { font: 600 28px/1.2 var(--serif); margin: 0 0 4px; }
+  h3 { font: 600 20px/1.25 var(--serif); margin: 28px 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+
+  /* Today */
+  .dayflip { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .dayflip button {
+    appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    width: 52px; height: 52px; border-radius: 50%; font-size: 24px; cursor: pointer;
+  }
+  .dayflip .title { text-align: center; }
+  .dayflip .title small { display: block; color: var(--muted); font-size: 14px; }
+  .note {
+    background: var(--accent-soft); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px;
+  }
+  .note.cook { background: var(--olive-soft); }
+  .meals { display: grid; gap: 14px; }
+  .meal-row { display: grid; grid-template-columns: 110px 1fr; gap: 14px; align-items: start; }
+  .meal-row .label { font: 600 15px var(--sans); color: var(--muted); padding-top: 16px; text-transform: uppercase; letter-spacing: .04em; }
+  .meal-row .options { display: grid; gap: 10px; }
+
+  /* Dish cards */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .dish {
+    display: flex; flex-direction: column; justify-content: flex-start; width: 100%; text-align: left; cursor: pointer;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px; font: inherit; color: inherit;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .dish:hover { border-color: #D3C6B4; box-shadow: 0 2px 10px rgba(60,40,20,.06); }
+  .dish .name { font: 600 18px/1.3 var(--serif); margin: 0 0 4px; }
+  .photo { display: block; width: 64px; height: 64px; object-fit: cover; border-radius: 8px; background: #EFE7DC; }
+  .dish { position: relative; }
+  .dish .photo { position: absolute; top: 12px; right: 12px; }
+  .dish .where, .dish .name, .dish .meta { padding-right: 72px; }
+  .photo-missing { display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px;
+    color: #9A3B2E; font-size: 10px; line-height: 1.2; overflow: hidden; border: 1px dashed #C98B7E; }
+  .dlg-body .photo { float: right; width: 110px; height: 110px; margin: 12px 0 8px 14px; }
+  .dish .meta { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+  .dish .where { font-size: 14px; color: var(--blue); margin-bottom: 6px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    font-size: 13px; line-height: 1; padding: 6px 9px; border-radius: 999px;
+    background: #F2ECE3; color: #5A4F46;
+  }
+  .tag.t-fast { background: var(--olive-soft); color: var(--olive); }
+  .tag.t-rest { background: var(--accent-soft); color: var(--accent); }
+  .tag.t-prep { background: var(--blue-soft); color: var(--blue); }
+
+  /* Filters */
+  .filters { display: grid; gap: 10px; margin-bottom: 20px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .week-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .search { width: 100%; max-width: 420px; font: 400 16px var(--sans); color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 999px; padding: 10px 16px; margin-bottom: 12px; }
+  .search:focus { outline: 2px solid var(--accent-soft); border-color: #D3C6B4; }
+  .chip {
+    appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    font: 500 15px var(--sans); padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  }
+  .chip[aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .chip-bought { border-color: var(--olive); color: var(--olive); }
+  .chip-bought[aria-pressed=true] { background: var(--olive); border-color: var(--olive); color: #fff; }
+  .empty { color: var(--muted); padding: 24px 0; }
+
+  /* Week */
+  .week { display: grid; gap: 12px; }
+  .wday { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .wday.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .wday-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .wday-head b { font: 600 19px var(--serif); }
+  .wday-head span { color: var(--muted); font-size: 14px; }
+  .wmeals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .wmeal { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+  .wmeal small { display: block; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  .linkish {
+    appearance: none; border: 0; background: none; padding: 0; font: inherit; color: var(--ink);
+    text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: #CFC2B0; text-underline-offset: 3px;
+  }
+  .wmeal .src { display: block; color: var(--blue); font-size: 13px; }
+
+  /* Shopping */
+  .shop-group { margin-bottom: 8px; }
+  .shop-item {
+    display: flex; gap: 12px; align-items: flex-start; padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer;
+  }
+  .shop-item input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--olive); flex: none; }
+  .shop-item .qty { color: var(--muted); }
+  .shop-item.done .what { text-decoration: line-through; color: var(--muted); }
+  .shop-item .opt { font-size: 13px; color: var(--blue); }
+  .shop-bar { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .btn {
+    appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    font: 500 15px var(--sans); padding: 10px 16px; border-radius: 999px; cursor: pointer;
+  }
+
+  /* Plan */
+  ol.steps { padding-left: 22px; margin: 0; }
+  ol.steps li { margin-bottom: 10px; }
+  table.store { width: 100%; border-collapse: collapse; background: var(--card); border-radius: var(--radius); overflow: hidden; }
+  table.store th, table.store td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.store th { font-size: 14px; color: var(--muted); font-weight: 600; }
+
+  /* Dialog */
+  dialog {
+    border: 0; padding: 0; border-radius: 18px; width: min(720px, calc(100vw - 24px));
+    max-height: calc(100vh - 32px); background: var(--paper); color: var(--ink);
+    box-shadow: 0 20px 60px rgba(30,20,10,.25);
+  }
+  dialog::backdrop { background: rgba(30,22,15,.45); }
+  .dlg-head { position: sticky; top: 0; background: var(--paper); padding: 20px 22px 12px; border-bottom: 1px solid var(--line); }
+  .dlg-head h2 { padding-right: 56px; }
+  .dlg-close {
+    position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--card); font-size: 22px; cursor: pointer; color: var(--ink);
+  }
+  .dlg-body { padding: 8px 22px 24px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 15px; margin: 6px 0 10px; }
+  .facts b { color: var(--ink); font-weight: 600; }
+  ul.ingr { list-style: none; padding: 0; margin: 0; }
+  ul.ingr li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+  ul.ingr li span:last-child { color: var(--muted); text-align: right; white-space: nowrap; }
+  .tip { background: var(--olive-soft); border-radius: 12px; padding: 12px 14px; margin-top: 16px; }
+
+  .swap {
+    width: 100%; margin-top: 6px; font: 15px var(--sans); color: var(--muted); background: var(--card);
+    border: 1px dashed #D3C6B4; border-radius: 10px; padding: 8px 10px; cursor: pointer;
+  }
+  .swap:hover, .swap:focus-visible { border-style: solid; color: var(--ink); }
+  .swap:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .meal-row .options { gap: 0; }
+  .buy { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+  .buy span { font-size: 14px; padding: 4px 9px; border-radius: 999px; }
+  .buy .have { background: var(--olive-soft); color: var(--olive); }
+  .buy .miss { background: #F2ECE3; color: var(--muted); }
+  table.store small { color: var(--muted); font-size: 13px; }
+
+  .wake { font-size: 14px; color: var(--muted); }
+
+  @media (max-width: 420px) { .wmeals { grid-template-columns: 1fr !important; } }
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .meal-row { grid-template-columns: 1fr; gap: 4px; }
+    .meal-row .label { padding-top: 0; }
+    .wmeals { grid-template-columns: 1fr 1fr; }
+    .brand .goal { display: none; }
+    nav[role=tablist] { gap: 0; scrollbar-width: none; }
+    nav[role=tablist]::-webkit-scrollbar { display: none; }
+    nav[role=tablist] button { font-size: 15px; padding: 10px 7px 12px; }
+    .shop-bar { flex-wrap: wrap; }
+    .btn { white-space: nowrap; }
+  }
+
+  /* Print: every dish as a card with full recipe */
+  #print-cards { display: none; }
+  @media print {
+    body { background: #fff; font-size: 12pt; }
+    header.top, section[role=tabpanel], dialog { display: none !important; }
+    #print-cards { display: block; }
+    .pcard { break-inside: avoid; border: 1px solid #ccc; border-radius: 10px; padding: 12px 16px; margin-bottom: 12px; }
+    .pcard h2 { font-size: 18pt; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <h1>Кухня</h1>
+      <span class="goal">75 → 80 кг · ~2700–2800 ккал · 130–150 г белка в день</span>
+    </div>
+    <nav role="tablist" aria-label="Разделы">
+      <button role="tab" id="tab-today" aria-controls="p-today" aria-selected="true">Сегодня</button>
+      <button role="tab" id="tab-week" aria-controls="p-week" aria-selected="false" tabindex="-1">Неделя</button>
+      <button role="tab" id="tab-dishes" aria-controls="p-dishes" aria-selected="false" tabindex="-1">Блюда</button>
+      <button role="tab" id="tab-shop" aria-controls="p-shop" aria-selected="false" tabindex="-1">Закуп</button>
+      <button role="tab" id="tab-plan" aria-controls="p-plan" aria-selected="false" tabindex="-1">Готовка</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section role="tabpanel" id="p-today" aria-labelledby="tab-today"></section>
+  <section role="tabpanel" id="p-week" aria-labelledby="tab-week" hidden></section>
+  <section role="tabpanel" id="p-dishes" aria-labelledby="tab-dishes" hidden></section>
+  <section role="tabpanel" id="p-shop" aria-labelledby="tab-shop" hidden></section>
+  <section role="tabpanel" id="p-plan" aria-labelledby="tab-plan" hidden></section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <div class="dlg-head">
+    <h2 id="dlg-title"></h2>
+    <div class="facts" id="dlg-facts"></div>
+    <div class="tags" id="dlg-tags"></div>
+    <button class="dlg-close" id="dlg-close" aria-label="Закрыть">×</button>
+  </div>
+  <div class="dlg-body" id="dlg-body"></div>
+</dialog>
+
+<div id="print-cards"></div>
+
+<script>
+/* ================= ДАННЫЕ ================= */
+
+const CATS = {
+  breakfast: "Завтрак",
+  lunch: "Обед",
+  dinner: "Ужин",
+  snack: "Перекус",
+  topping: "К творогу",
+};
+
+const TAG_CLASS = {
+  "быстрое": "t-fast",
+  "ресторанное": "t-rest",
+  "заготовка": "t-prep",
+  "из заготовки": "t-prep",
+  "хранится неделю+": "t-prep",
+};
+
+/* Продукты: id → [название, сколько брать, отдел]. Блюда ссылаются на них в needs. */
+const GROUPS = {
+  meat: "Мясо и рыба",
+  dairy: "Молочное и яйца",
+  grain: "Хлеб, крупы, паста",
+  veg: "Овощи и зелень",
+  fruit: "Фрукты и ягоды",
+  dry: "Бакалея и консервы",
+};
+const PRODUCTS = {
+  "tenderloin": ["Говяжья вырезка (филе-миньон), медальон 4–5 см", "250–300 г", "meat"],
+  "beef": ["Говяжья лопатка или щёки", "1,5 кг", "meat"],
+  "chicken": ["Куриное бедро без кости и кожи", "1,5 кг", "meat"],
+  "chicken-fillet": ["Куриное филе", "300 г", "meat"],
+  "turkey": ["Филе индейки (грудка или бедро)", "500 г", "meat"],
+  "mince": ["Фарш говяжий", "800 г", "meat"],
+  "duck": ["Утиная грудка", "1 шт (~300 г)", "meat"],
+  "salmon": ["Лосось или форель, филе с кожей", "200–250 г", "meat"],
+  "salmon-soup": ["Лосось на суп (филе или обрезь)", "300 г", "meat"],
+  "smoked-salmon": ["Слабосолёный лосось, нарезка", "150–200 г", "meat"],
+  "shrimp": ["Креветки очищенные, замороженные", "400 г", "meat"],
+  "bacon": ["Бекон или панчетта, вакуум", "150 г", "meat"],
+  "dorado": ["Дорадо или сибас целиком, потрошёная", "1 шт", "meat"],
+
+  "eggs": ["Яйца", "30 шт", "dairy"],
+  "butter": ["Сливочное масло 82%", "2 пачки", "dairy"],
+  "milk": ["Молоко 3,2%", "1 л", "dairy"],
+  "cream": ["Сливки 20%", "200–300 мл", "dairy"],
+  "tvorog": ["Творог 5–9%", "400 г + 2 × 200 г", "dairy"],
+  "smetana": ["Сметана", "1 маленькая банка", "dairy"],
+  "yogurt": ["Греческий йогурт", "5 стаканчиков", "dairy"],
+  "cheese": ["Сыр твёрдый (гауда, маасдам, чеддер)", "300 г", "dairy"],
+  "parmesan": ["Пармезан или грана падано", "100–150 г", "dairy"],
+  "mozzarella": ["Моцарелла (шарики в рассоле)", "1–2 упаковки по 125 г", "dairy"],
+  "ham": ["Индейка или ветчина, нарезка", "200 г", "dairy"],
+  "feta": ["Фета", "200 г", "dairy"],
+  "cream-cheese": ["Сливочный сыр (крем-чиз)", "1 упаковка", "dairy"],
+  "halloumi": ["Халлуми", "1 упаковка", "dairy"],
+
+  "bread": ["Хлеб для тостов, цельнозерновой", "1 буханка (половину в морозилку)", "grain"],
+  "rice": ["Рис басмати", "500 г", "grain"],
+  "buckwheat": ["Гречка", "500 г", "grain"],
+  "spaghetti": ["Спагетти", "500 г", "grain"],
+  "oats": ["Овсяные хлопья", "300 г", "grain"],
+  "tortilla": ["Тортильи пшеничные", "1 упаковка", "grain"],
+  "noodles": ["Лапша удон или яичная", "1 упаковка", "grain"],
+  "arborio": ["Рис для ризотто (арборио)", "300 г", "grain"],
+  "buns": ["Булочки для бургеров (бриошь)", "2 шт", "grain"],
+
+  "potato": ["Картофель", "1,5 кг", "veg"],
+  "onion": ["Лук репчатый", "3 шт", "veg"],
+  "shallot": ["Лук-шалот", "1–2 шт", "veg"],
+  "carrot": ["Морковь", "3 шт", "veg"],
+  "garlic": ["Чеснок", "2 головки", "veg"],
+  "ginger": ["Имбирь", "1 небольшой корень", "veg"],
+  "mushrooms": ["Шампиньоны", "400 г", "veg"],
+  "zucchini": ["Кабачок", "1–2 шт", "veg"],
+  "asparagus": ["Спаржа зелёная", "1 пучок", "veg"],
+  "frozenveg": ["Замороженная брокколи или фасоль", "2 пачки по 400 г", "veg"],
+  "cherry": ["Помидоры черри", "250 г", "veg"],
+  "cucumber": ["Огурцы", "2–3 шт", "veg"],
+  "bell-pepper": ["Перец болгарский", "2 шт", "veg"],
+  "avocado": ["Авокадо (1 мягкое, 2 твёрдых)", "3 шт", "veg"],
+  "rosemary": ["Розмарин свежий", "1 упаковка", "veg"],
+  "dill": ["Укроп", "1 пучок", "veg"],
+  "green-onion": ["Зелёный лук", "1 пучок", "veg"],
+  "romaine": ["Салат ромэн", "1 кочан", "veg"],
+  "spinach": ["Шпинат, свежий или замороженный", "200 г", "veg"],
+
+  "banana": ["Бананы", "5 шт", "fruit"],
+  "apple": ["Яблоки", "3 шт", "fruit"],
+  "pear": ["Груши (плотные)", "2–3 шт", "fruit"],
+  "orange": ["Апельсин", "1 шт", "fruit"],
+  "mandarin": ["Мандарины", "1 кг", "fruit"],
+  "kiwi": ["Киви", "3–4 шт", "fruit"],
+  "pomegranate": ["Гранат", "1 шт", "fruit"],
+  "berries": ["Ягоды замороженные", "500 г", "fruit"],
+  "lemon": ["Лимоны", "3 шт", "fruit"],
+
+  "wine": ["Красное сухое вино", "1 бутылка", "dry"],
+  "broth": ["Бульонные кубики (говяжьи или куриные)", "1 упаковка", "dry"],
+  "tomatopaste": ["Томатная паста", "1 маленькая банка", "dry"],
+  "canned-tomatoes": ["Томаты резаные в собственном соку", "2 банки по 400 г", "dry"],
+  "beans": ["Фасоль красная консервированная", "1–2 банки", "dry"],
+  "chickpeas": ["Нут консервированный", "1–2 банки", "dry"],
+  "coconut": ["Кокосовое молоко", "1 банка", "dry"],
+  "tuna": ["Тунец консервированный в масле", "1–2 банки", "dry"],
+  "olives": ["Оливки без косточки", "1 банка", "dry"],
+  "pickles": ["Маринованные огурцы", "1 банка", "dry"],
+  "pesto": ["Соус песто", "1 баночка", "dry"],
+  "dijon": ["Горчица дижонская", "1 банка", "dry"],
+  "capers": ["Каперсы", "1 маленькая банка", "dry"],
+  "peanut": ["Арахисовая паста без сахара", "1 банка", "dry"],
+  "tahini": ["Тахини", "1 банка", "dry"],
+  "nuts": ["Орехи (миндаль, кешью, грецкие)", "300 г", "dry"],
+  "chili": ["Хлопья чили", "1 пакетик", "dry"],
+  "cinnamon": ["Корица", "1 пакетик", "dry"],
+  "paprika": ["Паприка копчёная", "1 пакетик", "dry"],
+  "cumin": ["Кумин (зира) молотый", "1 пакетик", "dry"],
+  "garam": ["Гарам масала (или порошок карри)", "1 пакетик", "dry"],
+};
+
+// Что считается «есть дома» и в расчёт блюд не входит
+const HOME = [
+  ["home-honey", "Мёд, соевый соус"], ["home-oil", "Оливковое масло и масло для жарки"],
+  ["home-flour", "Мука, сахар, крахмал"], ["home-salt", "Крупная соль и перец горошком"],
+  ["home-spice", "Лавровый лист, мускатный орех"], ["home-box", "Контейнеры: 10 шт, часть для морозилки"],
+  ["home-jar", "Банки с крышкой: 2–3 шт"], ["home-thermo", "Термометр-щуп для мяса"],
+];
+
+/*
+  Поля блюда:
+  mins: сколько минут занимает (для подбора по дню);
+  prep: true, если в будни ешь готовое (заготовка из выходных);
+  needs: продукты из PRODUCTS;
+  фото: img/<id>.jpg.
+  Огонь в шагах: сильный, средний, слабый; духовка в °C.
+*/
+const DISHES = [
+  /* ===== Завтраки ===== */
+  {
+    id: "eggs", cats: ["breakfast"], name: "Яйца на сливочном масле и тост с авокадо",
+    time: "7 мин", mins: 7, serves: "1 порция", kcal: 600, protein: 28,
+    tags: ["быстрое", "белок", "будни"], needs: ["eggs", "butter", "bread", "avocado"],
+    ingr: [["Яйца", "3 шт"], ["Сливочное масло", "10 г"], ["Хлеб для тостов", "2 ломтика"],
+      ["Авокадо", "½ шт"], ["Лимонный сок", "пара капель"], ["Крупная соль, перец", "по вкусу"]],
+    steps: ["Взбей яйца вилкой со щепоткой соли.",
+      "Масло на сковороду, слабый огонь. Влей яйца и медленно мешай лопаткой 2–3 минуты.",
+      "Сними с огня, пока яйца ещё чуть влажные: дойдут сами.",
+      "Тост подсуши на сухой сковороде на среднем огне по 1 минуте с каждой стороны. Авокадо разомни с солью и лимоном, намажь."],
+    tip: "Кремовый скрэмбл получается на слабом огне, если снять его раньше, чем кажется нужным.",
+  },
+  {
+    id: "omelette", cats: ["breakfast"], name: "Французский омлет с сыром и зелёным луком",
+    time: "6 мин", mins: 6, serves: "1 порция", kcal: 520, protein: 32,
+    tags: ["быстрое", "белок", "будни", "ресторанное"], needs: ["eggs", "butter", "cheese", "green-onion"],
+    ingr: [["Яйца", "3 шт"], ["Сливочное масло", "15 г"], ["Сыр тёртый", "30 г"],
+      ["Зелёный лук", "2 пера"], ["Соль", "щепоть"]],
+    steps: ["Взбей яйца с солью до однородности, 30 секунд.",
+      "Масло в сковороду 20 см, средний огонь, дождись пены.",
+      "Влей яйца и 20 секунд быстро мешай лопаткой, встряхивая сковороду.",
+      "Убавь до слабого огня. Когда низ схватился, а верх ещё влажный, посыпь сыром и луком.",
+      "Сверни омлет в три слоя и переверни на тарелку швом вниз."],
+    tip: "Во Франции омлет не должен подрумяниться: он светлый и нежный внутри.",
+  },
+  {
+    id: "sandwich", cats: ["breakfast"], name: "Горячий бутер с глазуньей",
+    time: "7 мин", mins: 7, serves: "1 порция", kcal: 620, protein: 36,
+    tags: ["быстрое", "белок", "будни"], needs: ["bread", "cheese", "ham", "eggs", "cherry"],
+    ingr: [["Хлеб для тостов", "2 ломтика"], ["Сыр твёрдый", "40 г"], ["Индейка или ветчина", "50 г"],
+      ["Яйцо", "1–2 шт"], ["Сливочное масло", "5 г"], ["Помидоры черри", "5 шт"]],
+    steps: ["Обжарь хлеб на сухой сковороде на среднем огне 1 минуту с одной стороны.",
+      "Переверни, выложи индейку и сыр, убавь до слабого огня и накрой крышкой на 1 минуту.",
+      "Рядом на масле на среднем огне глазунья, 2–3 минуты. Выложи её сверху, посоли, поперчи. Черри сбоку."],
+  },
+  {
+    id: "salmon-toast", cats: ["breakfast"], name: "Тост со слабосолёным лососем, крем-чизом и яйцом",
+    time: "8 мин", mins: 8, serves: "1 порция", kcal: 560, protein: 32,
+    tags: ["быстрое", "рыба", "ресторанное", "будни"], needs: ["bread", "cream-cheese", "smoked-salmon", "eggs"],
+    ingr: [["Хлеб для тостов", "2 ломтика"], ["Крем-чиз", "2 ст. л."], ["Слабосолёный лосось", "60 г"],
+      ["Яйцо", "1 шт"], ["Лимон", "немного цедры"], ["Чёрный перец", "по вкусу"]],
+    steps: ["Вода в ковше на сильном огне до кипения, убавь до среднего. Яйцо на 7 минут, потом в холодную воду: желток будет как джем.",
+      "Подсуши тосты на сухой сковороде на среднем огне, намажь крем-чизом.",
+      "Сверху лосось и половинки яйца, перец и немного лимонной цедры."],
+  },
+  {
+    id: "caprese-toast", cats: ["breakfast", "snack"], name: "Тост с моцареллой, черри и песто",
+    time: "6 мин", mins: 6, serves: "1 порция", kcal: 480, protein: 20,
+    tags: ["быстрое", "будни", "вегетарианское"], needs: ["bread", "mozzarella", "cherry", "pesto"],
+    ingr: [["Хлеб для тостов", "2 ломтика"], ["Песто", "1 ст. л."], ["Моцарелла", "½ шарика (60 г)"],
+      ["Помидоры черри", "5 шт"], ["Оливковое масло, соль, перец", "по вкусу"]],
+    steps: ["Подсуши хлеб на сухой сковороде на среднем огне по 1 минуте с каждой стороны.",
+      "Намажь песто, сверху моцарелла ломтиками и черри половинками.",
+      "Накрой сковороду крышкой на слабом огне на 1–2 минуты, чтобы сыр стал мягким. Капля масла, соль, перец."],
+  },
+  {
+    id: "tuna-melt", cats: ["breakfast", "snack"], name: "Тунец-мелт: горячий тост с тунцом и сыром",
+    time: "8 мин", mins: 8, serves: "1 порция", kcal: 620, protein: 40,
+    tags: ["быстрое", "рыба", "белок", "хранится неделю+"], needs: ["bread", "tuna", "cheese", "pickles", "dijon"],
+    ingr: [["Хлеб для тостов", "2 ломтика"], ["Тунец", "½ банки"], ["Маринованный огурец", "1 шт"],
+      ["Дижонская горчица", "1 ч. л."], ["Сметана или йогурт", "1 ст. л. (по желанию)"], ["Сыр твёрдый", "40 г"]],
+    steps: ["Тунец разомни вилкой с мелко рубленым огурцом, горчицей и ложкой сметаны.",
+      "Выложи на хлеб, сверху сыр.",
+      "Сковорода на средний огонь, тосты на 1 минуту, потом слабый огонь и крышка на 2 минуты, пока сыр не расплавится."],
+    tip: "Тунец и огурцы стоят месяцами: завтрак на случай пустого холодильника.",
+  },
+  {
+    id: "overnight-oats", cats: ["breakfast"], name: "Ночная овсянка с бананом и арахисовой пастой",
+    time: "3 мин с вечера", mins: 3, serves: "1 банка", kcal: 600, protein: 22,
+    tags: ["без готовки", "сладкое", "будни"], needs: ["oats", "milk", "yogurt", "banana", "peanut"],
+    ingr: [["Овсяные хлопья", "60 г"], ["Молоко", "150 мл"], ["Греческий йогурт", "2 ст. л."],
+      ["Арахисовая паста", "1 ст. л."], ["Мёд", "1 ч. л."], ["Банан", "1 шт"]],
+    steps: ["Вечером в банке смешай овсянку, молоко, йогурт, пасту и мёд.",
+      "Закрой и поставь в холодильник на ночь.",
+      "Утром нарежь сверху банан. Можно есть холодной или 1 минуту в микроволновке."],
+    tip: "Сделай сразу 3 банки: они стоят 3 дня.",
+  },
+  {
+    id: "porridge", cats: ["breakfast"], name: "Овсянка на молоке с грушей, корицей и орехами",
+    time: "10 мин", mins: 10, serves: "1 порция", kcal: 620, protein: 20,
+    tags: ["сладкое", "будни", "день тренировки"], needs: ["oats", "milk", "pear", "butter", "cinnamon", "nuts"],
+    ingr: [["Овсяные хлопья", "70 г"], ["Молоко", "250 мл"], ["Груша", "1 шт"], ["Сливочное масло", "10 г"],
+      ["Мёд", "1 ч. л."], ["Корица", "щепоть"], ["Орехи", "горсть"]],
+    steps: ["Молоко со щепоткой соли в ковш на средний огонь, доведи почти до кипения.",
+      "Всыпь овсянку, убавь до слабого огня и вари 5 минут, помешивая.",
+      "Пока варится: грушу кубиками на сковороду с маслом, средний огонь, 3 минуты, в конце мёд и корица.",
+      "Овсянку в миску, сверху груша и орехи."],
+  },
+  {
+    id: "tvorog", cats: ["breakfast", "snack"], name: "Творог с ягодами, ягодным соусом и орехами в мёду",
+    time: "3 мин", mins: 3, serves: "1 порция", kcal: 480, protein: 36,
+    tags: ["быстрое", "без готовки", "сладкое", "белок"], needs: ["tvorog", "berries", "nuts"],
+    ingr: [["Творог 5–9%", "200 г"], ["Ягодный соус с мёдом", "2–3 ст. л."],
+      ["Ягоды (разморозить с вечера)", "горсть"], ["Орехи в мёду с корицей", "1 ст. л."]],
+    steps: ["Творог в миску, сверху ягоды и соус.", "Посыпь орехами прямо перед едой, чтобы хрустели."],
+    tip: "Добавки меняй по настроению: смотри раздел «К творогу».",
+  },
+  {
+    id: "burrito", cats: ["breakfast"], name: "Завтрак-буррито на неделю",
+    time: "30 мин на 5 шт", mins: 30, prep: true, serves: "5 шт", kcal: 600, protein: 32,
+    tags: ["заготовка", "сытное", "белок", "будни"],
+    needs: ["tortilla", "eggs", "cheese", "beans", "bell-pepper", "onion", "paprika"],
+    ingr: [["Тортильи большие", "5 шт"], ["Яйца", "8 шт"], ["Сыр тёртый", "150 г"],
+      ["Фасоль консервированная", "1 банка"], ["Перец болгарский", "1 шт"], ["Лук", "1 шт"],
+      ["Паприка копчёная", "1 ч. л."], ["Соль, перец", "по вкусу"]],
+    steps: ["Лук и перец мелко, обжарь на среднем огне 6 минут, добавь фасоль и паприку, ещё 2 минуты.",
+      "Отдельно на слабом огне сделай мягкий скрэмбл из 8 яиц.",
+      "На каждую тортилью: яйца, фасоль с овощами, сыр. Заверни плотно, подогнув края.",
+      "Каждое буррито в фольгу и в морозилку.",
+      "Утром: сними фольгу, заверни в бумажное полотенце, 2 минуты в микроволновке, потом 1 минуту на сухой сковороде на среднем огне для хруста."],
+  },
+  {
+    id: "zapekanka", cats: ["breakfast", "snack"], name: "Творожная запеканка с ягодным соусом",
+    time: "10 мин + 35 в духовке", mins: 45, serves: "4 порции", kcal: 420, protein: 30,
+    tags: ["выходные", "сладкое", "белок"], needs: ["tvorog", "eggs", "smetana", "oats", "butter"],
+    ingr: [["Творог 5–9%", "600 г"], ["Яйца", "3 шт"], ["Сметана", "3 ст. л. + к подаче"],
+      ["Овсяные хлопья", "4 ст. л."], ["Сахар или мёд", "3 ст. л."], ["Соль", "щепоть"],
+      ["Сливочное масло", "для формы"], ["Ягодный соус", "к подаче"]],
+    steps: ["Включи духовку на 180 °C.",
+      "Разомни творог вилкой с яйцами, сметаной, хлопьями, сахаром и солью. Дай постоять 10 минут: хлопья набухнут.",
+      "Форму смажь маслом, выложи массу, разровняй.",
+      "Духовка 180 °C, 35 минут до золотистого верха. Остынет 10 минут и станет плотнее.",
+      "Подавай со сметаной или ягодным соусом. В холодильнике стоит 3 дня."],
+    tip: "Блендер не нужен: вилкой получается чуть зернисто, это нормально.",
+  },
+  {
+    id: "banana-pancakes", cats: ["breakfast"], name: "Овсяно-банановые оладьи",
+    time: "15 мин", mins: 15, serves: "1 порция (6 шт)", kcal: 560, protein: 22,
+    tags: ["выходные", "сладкое", "день тренировки"], needs: ["banana", "eggs", "oats", "butter", "yogurt"],
+    ingr: [["Банан спелый", "1 шт"], ["Яйца", "2 шт"], ["Овсяные хлопья", "50 г"], ["Разрыхлитель или сода", "щепоть"],
+      ["Сливочное масло", "10 г"], ["Греческий йогурт и мёд", "к подаче"]],
+    steps: ["Банан разомни вилкой в пюре, вмешай яйца, хлопья и щепоть разрыхлителя. Постой 5 минут.",
+      "Сковорода на средний огонь, тонкий слой масла.",
+      "Выкладывай по столовой ложке, жарь на среднем огне 2 минуты до пузырьков, переверни, ещё 1 минута.",
+      "Подавай с йогуртом и мёдом."],
+  },
+  {
+    id: "shakshuka", cats: ["breakfast"], name: "Шакшука с фетой",
+    time: "20 мин", mins: 20, serves: "1–2 порции", kcal: 550, protein: 30,
+    tags: ["выходные", "вегетарианское", "острое", "ресторанное"],
+    needs: ["eggs", "canned-tomatoes", "onion", "bell-pepper", "garlic", "feta", "paprika", "cumin", "bread"],
+    ingr: [["Яйца", "3 шт"], ["Томаты резаные", "1 банка"], ["Лук", "1 шт"], ["Перец болгарский", "1 шт"],
+      ["Чеснок", "2 зубчика"], ["Паприка копчёная", "1 ч. л."], ["Кумин", "½ ч. л."],
+      ["Фета", "50 г"], ["Хлеб", "к подаче"]],
+    steps: ["Лук и перец полосками на оливковом масле, средний огонь, 7 минут.",
+      "Чеснок, паприка, кумин на 30 секунд.",
+      "Томаты, соль, щепоть сахара. Убавь до слабого огня, тушить 8 минут.",
+      "Сделай ложкой лунки, разбей в них яйца, накрой крышкой на слабом огне на 5–6 минут, пока белок не схватится.",
+      "Раскроши фету сверху, подавай прямо в сковороде с хлебом."],
+  },
+  {
+    id: "cilbir", cats: ["breakfast"], name: "Турецкие яйца (чылбыр) на чесночном йогурте",
+    time: "15 мин", mins: 15, serves: "1 порция", kcal: 520, protein: 30,
+    tags: ["выходные", "ресторанное", "белок", "острое"], needs: ["eggs", "yogurt", "garlic", "butter", "paprika", "chili", "bread"],
+    ingr: [["Яйца", "2 шт"], ["Греческий йогурт", "150 г"], ["Чеснок", "½ зубчика"],
+      ["Сливочное масло", "20 г"], ["Паприка", "1 ч. л."], ["Хлопья чили", "щепоть"], ["Хлеб", "к подаче"]],
+    steps: ["Йогурт смешай с тёртым чесноком и солью, размажь по тарелке.",
+      "Вода в ковше на сильном огне до кипения, потом слабый огонь, чтобы едва булькала.",
+      "Яйца пашот: закрути воронку, вбей яйцо, 3 минуты, достань шумовкой.",
+      "Масло с паприкой и чили растопи на слабом огне до пены, 1 минута.",
+      "Хлеб подсуши на сухой сковороде на среднем огне. Яйца на йогурт, полей красным маслом, подавай с хлебом."],
+  },
+  {
+    id: "french-toast", cats: ["breakfast"], name: "Французские тосты с карамельными бананами",
+    time: "15 мин", mins: 15, serves: "1 порция", kcal: 650, protein: 22,
+    tags: ["выходные", "сладкое"], needs: ["bread", "eggs", "milk", "butter", "banana", "cinnamon"],
+    ingr: [["Хлеб (лучше вчерашний)", "3 ломтика"], ["Яйца", "2 шт"], ["Молоко", "80 мл"],
+      ["Корица", "щепоть"], ["Сливочное масло", "20 г"], ["Банан", "1 шт"], ["Мёд", "1 ст. л."]],
+    steps: ["Взбей яйца, молоко, корицу и щепоть соли.",
+      "Обмакни хлеб по 10 секунд с каждой стороны.",
+      "Жарь на масле на среднем огне по 2 минуты с каждой стороны до золота.",
+      "В ту же сковороду банан кружками и мёд, средний огонь, 1 минута до карамели. Выложи на тосты."],
+  },
+
+  /* ===== Заготовки на обед и ужин ===== */
+  {
+    id: "chicken", cats: ["lunch", "dinner"], name: "Курица мёд, горчица, розмарин с рисом басмати",
+    time: "45 мин", mins: 45, prep: true, serves: "5 порций", kcal: 700, protein: 48,
+    tags: ["заготовка", "сытное", "белок"], needs: ["chicken", "dijon", "garlic", "rosemary", "lemon", "rice", "frozenveg"],
+    ingr: [["Куриное бедро без кости и кожи", "1,5 кг"], ["Горчица дижонская", "2 ст. л."], ["Мёд", "2 ст. л."],
+      ["Соевый соус", "2 ст. л."], ["Оливковое масло", "2 ст. л."], ["Чеснок", "3 зубчика"],
+      ["Розмарин", "1 веточка"], ["Лимон", "½ шт (сок)"], ["Рис басмати", "400 г"], ["Замороженная брокколи", "к порции"]],
+    steps: ["Маринад: горчица, мёд, соевый, масло, тёртый чеснок, рубленый розмарин, лимонный сок.",
+      "Смешай с курицей, оставь хотя бы на 15 минут.",
+      "Противень в один слой, духовка 220 °C, 25–30 минут. Последние 3 минуты гриль для карамельной корочки.",
+      "Если духовка занята: жарь на сковороде на среднем огне частями по 5–6 минут с каждой стороны, в конце на сильном огне выпари маринад до глазури.",
+      "Рис: промой, вода 1 : 1,5, соль. Доведи до кипения на сильном огне, потом слабый огонь под крышкой 12 минут и 10 минут отдыха без огня.",
+      "Брокколи: в кипящую воду на сильном огне на 3 минуты или на сковороду со столовой ложкой воды под крышкой, средний огонь, 5 минут."],
+    tip: "Рецепт на 5 порций. Разогрев: 2–3 минуты в микроволновке или под крышкой на слабом огне, сбрызни рис водой.",
+  },
+  {
+    id: "beef", cats: ["lunch", "dinner"], name: "Говядина, томлённая в красном вине, с пюре",
+    time: "40 мин + 3 ч само", mins: 220, prep: true, serves: "5 порций", kcal: 780, protein: 46,
+    tags: ["заготовка", "сытное", "ресторанное"],
+    needs: ["beef", "onion", "carrot", "garlic", "tomatopaste", "wine", "broth", "rosemary", "mushrooms", "potato", "butter", "cream", "milk"],
+    ingr: [["Говяжья лопатка или щёки", "1,5 кг"], ["Лук", "2 шт"], ["Морковь", "3 шт"], ["Чеснок", "4 зубчика"],
+      ["Томатная паста", "1 ст. л."], ["Мука", "1 ст. л."], ["Красное сухое вино", "300 мл"],
+      ["Бульон", "400 мл"], ["Розмарин", "2 веточки"], ["Лавровый лист", "2 шт"], ["Шампиньоны", "400 г"],
+      ["Пюре: картофель", "1,5 кг"], ["Пюре: сливочное масло", "100 г"], ["Пюре: сливки с молоком", "200 мл"]],
+    steps: ["Мясо кубиками 4 см, обсуши, посоли.",
+      "Кастрюля с толстым дном (или глубокая сковорода с крышкой), сильный огонь, масло. Обжарь мясо ЧАСТЯМИ до тёмной корочки. Главный шаг вкуса.",
+      "Убавь до среднего огня. Лук и морковь крупно, чеснок, 5 минут. Томатная паста 1 минута, мука, перемешай.",
+      "Вино, соскреби дно, на сильном огне кипяти 3 минуты. Верни мясо, бульон, розмарин, лавр.",
+      "Под крышкой: духовка 160 °C на 2,5–3 часа (если ручки кастрюли не пластиковые) или на плите на самом слабом огне, чтобы едва булькало.",
+      "Шампиньоны обжарь отдельно на сильном огне до золота, добавь за 30 минут до конца.",
+      "Пюре: картофель в подсоленную воду, после кипения средний огонь 20 минут. Слей, подсуши на слабом огне 1 минуту, разомни с маслом, горячими сливками, солью и мускатом."],
+    tip: "На второй день вкуснее, чем в первый. Морозится отлично.",
+  },
+  {
+    id: "chili", cats: ["lunch", "dinner"], name: "Чили кон карне с рисом и сметаной",
+    time: "15 мин + 45 само", mins: 60, prep: true, serves: "5 порций", kcal: 720, protein: 42,
+    tags: ["заготовка", "сытное", "острое"],
+    needs: ["mince", "onion", "bell-pepper", "garlic", "canned-tomatoes", "beans", "tomatopaste", "cumin", "paprika", "chili", "rice", "smetana"],
+    ingr: [["Фарш говяжий", "800 г"], ["Лук", "1 шт"], ["Перец болгарский", "1 шт"], ["Чеснок", "3 зубчика"],
+      ["Кумин и паприка", "по 2 ч. л."], ["Хлопья чили", "½ ч. л."], ["Томатная паста", "1 ст. л."],
+      ["Томаты резаные", "2 банки"], ["Фасоль красная", "1–2 банки"], ["Рис", "350 г"], ["Сметана", "к подаче"]],
+    steps: ["Фарш на сильном огне частями, не мешая, до хрустящей корочки.",
+      "Средний огонь: лук и перец 5 минут, чеснок, специи, томатная паста 1 минута.",
+      "Томаты, фасоль без жидкости, 200 мл воды. Доведи до кипения и тушить 40 минут на слабом огне, помешивая.",
+      "Посоли. Ресторанный штрих: кусочек тёмного шоколада или ложка мёда в конце.",
+      "Рис как в курице с рисом: сильный огонь до кипения, потом слабый под крышкой 12 минут. Подавай с ложкой сметаны."],
+  },
+  {
+    id: "tikka", cats: ["lunch", "dinner"], name: "Курица тикка масала с рисом",
+    time: "50 мин", mins: 50, prep: true, serves: "5 порций", kcal: 720, protein: 45,
+    tags: ["заготовка", "сытное", "ресторанное", "острое"],
+    needs: ["chicken", "yogurt", "garam", "garlic", "ginger", "onion", "canned-tomatoes", "cream", "butter", "rice"],
+    ingr: [["Куриное бедро", "1,5 кг"], ["Греческий йогурт", "150 г"], ["Гарам масала", "4 ч. л."],
+      ["Чеснок", "4 зубчика"], ["Имбирь", "3 см"], ["Лук", "2 шт"], ["Томаты резаные", "1 банка"],
+      ["Сливки", "150 мл"], ["Сливочное масло", "30 г"], ["Рис басмати", "400 г"]],
+    steps: ["Курицу кусками в йогурт с 2 ч. л. гарам масалы, половиной чеснока и имбиря, соль. Минимум 15 минут.",
+      "Запеки на противне в духовке при 230 °C 15 минут или обжарь на сильном огне до подпалин.",
+      "Соус: лук на масле на среднем огне 8 минут, остальной чеснок, имбирь и специи 1 минуту, томаты, слабый огонь 10 минут.",
+      "Сливки, курицу в соус, ещё 5 минут на слабом огне. Соль по вкусу.",
+      "Рис: сильный огонь до кипения, потом слабый под крышкой 12 минут."],
+  },
+  {
+    id: "meatballs", cats: ["lunch", "dinner"], name: "Тефтели в томатном соусе с пармезаном",
+    time: "50 мин", mins: 50, prep: true, serves: "5 порций", kcal: 700, protein: 40,
+    tags: ["заготовка", "сытное", "паста"],
+    needs: ["mince", "eggs", "onion", "garlic", "parmesan", "bread", "milk", "canned-tomatoes", "spaghetti"],
+    ingr: [["Фарш", "800 г"], ["Яйцо", "1 шт"], ["Лук", "1 шт"], ["Чеснок", "4 зубчика"],
+      ["Пармезан", "50 г"], ["Хлеб, размоченный в молоке", "1 ломтик"], ["Томаты резаные", "2 банки"],
+      ["Спагетти", "400 г"]],
+    steps: ["Смешай фарш, яйцо, тёртый лук, половину чеснока, 30 г пармезана, хлеб, соль, перец.",
+      "Скатай около 20 тефтелей, запеки в духовке 15 минут при 200 °C.",
+      "Соус: остальной чеснок на оливковом масле на слабом огне 1 минута, томаты, соль, щепоть сахара, средний огонь 15 минут.",
+      "Тефтели в соус, слабый огонь под крышкой ещё 10 минут.",
+      "Спагетти в кипящей подсоленной воде на сильном огне по времени с пачки. Подавай с пармезаном."],
+  },
+  {
+    id: "buckwheat-merchant", cats: ["lunch", "dinner"], name: "Гречка по-купечески с фаршем и грибами",
+    time: "40 мин", mins: 40, prep: true, serves: "5 порций", kcal: 680, protein: 38,
+    tags: ["заготовка", "сытное", "белок"], needs: ["buckwheat", "mince", "onion", "carrot", "mushrooms", "tomatopaste", "garlic", "smetana"],
+    ingr: [["Гречка", "400 г"], ["Фарш говяжий", "600 г"], ["Лук", "1 шт"], ["Морковь", "1 шт"],
+      ["Шампиньоны", "200 г"], ["Томатная паста", "1 ст. л."], ["Чеснок", "2 зубчика"], ["Вода", "800 мл"],
+      ["Лавровый лист", "1 шт"], ["Сметана", "к подаче"]],
+    steps: ["Глубокая сковорода с крышкой или кастрюля с толстым дном, сильный огонь, масло. Фарш до корочки, 7 минут.",
+      "Средний огонь: лук и морковь 5 минут, грибы ещё 5 минут, чеснок и томатная паста 1 минута.",
+      "Промытая гречка, 800 мл горячей воды, 1,5 ч. л. соли, лавр. Доведи до кипения на сильном огне.",
+      "Слабый огонь, крышка, 20 минут, не мешай. Выключи и дай постоять 10 минут.",
+      "Перемешай, подавай со сметаной."],
+    tip: "Всё в одной сковороде. Разогревается и морозится без потерь.",
+  },
+  {
+    id: "chickpea-curry", cats: ["lunch", "dinner"], name: "Карри с нутом, шпинатом и кокосовым молоком",
+    time: "30 мин", mins: 30, prep: true, serves: "4 порции", kcal: 620, protein: 20,
+    tags: ["заготовка", "вегетарианское", "острое"],
+    needs: ["chickpeas", "coconut", "spinach", "onion", "garlic", "ginger", "garam", "canned-tomatoes", "rice"],
+    ingr: [["Нут", "2 банки"], ["Кокосовое молоко", "1 банка"], ["Шпинат", "200 г"], ["Лук", "1 шт"],
+      ["Чеснок", "3 зубчика"], ["Имбирь", "2 см"], ["Гарам масала", "2 ч. л."], ["Томаты резаные", "1 банка"], ["Рис", "300 г"]],
+    steps: ["Лук на среднем огне 7 минут, чеснок, имбирь, специи 1 минуту.",
+      "Томаты, нут без жидкости, кокосовое молоко. 15 минут на слабом огне.",
+      "Шпинат в конце, перемешай до мягкости. Соль, сок лимона по вкусу.",
+      "С рисом. Для белка добавь сверху греческий йогурт или 2 яйца."],
+  },
+  {
+    id: "meatball-soup", cats: ["lunch", "dinner"], name: "Суп с фрикадельками и укропом",
+    time: "40 мин", mins: 40, prep: true, serves: "5 порций", kcal: 420, protein: 26,
+    tags: ["суп", "заготовка", "лёгкое"], needs: ["mince", "potato", "onion", "carrot", "dill", "eggs", "garlic"],
+    ingr: [["Фарш", "400 г"], ["Яйцо", "1 шт"], ["Картофель", "4 шт"], ["Лук", "1 шт"], ["Морковь", "1 шт"],
+      ["Чеснок", "1 зубчик"], ["Вода", "2,5 л"], ["Лавровый лист", "1 шт"], ["Укроп", "пучок"]],
+    steps: ["Фарш смешай с яйцом, тёртым чесноком, солью и перцем, скатай мокрыми руками шарики размером с грецкий орех.",
+      "Вода в кастрюле на сильном огне до кипения, посоли. Картофель кубиками, после кипения средний огонь 10 минут.",
+      "Пока варится: лук и тёртую морковь на масле на среднем огне 5 минут.",
+      "Фрикадельки в суп по одной, вместе с зажаркой и лавром. Слабый огонь, 12 минут, снимай пену.",
+      "Выключи, много укропа. Подавай со сметаной."],
+    tip: "Хранится 3 дня в холодильнике, в морозилке месяц.",
+  },
+  {
+    id: "chicken-soup", cats: ["lunch", "dinner"], name: "Куриный суп с лапшой и имбирём",
+    time: "45 мин", mins: 45, prep: true, serves: "4 порции", kcal: 450, protein: 34,
+    tags: ["суп", "заготовка", "лёгкое", "азиатское"], needs: ["chicken", "noodles", "carrot", "onion", "ginger", "garlic", "green-onion"],
+    ingr: [["Куриное бедро", "500 г"], ["Лапша", "150 г"], ["Морковь", "1 шт"], ["Лук", "1 шт"],
+      ["Имбирь", "3 см"], ["Чеснок", "2 зубчика"], ["Соевый соус", "2 ст. л."], ["Вода", "2 л"], ["Зелёный лук", "к подаче"]],
+    steps: ["Курицу, целую луковицу, имбирь пластинами и чеснок залей водой. Сильный огонь до кипения, сними пену.",
+      "Слабый огонь, 25 минут, чтобы едва булькало: бульон будет прозрачным.",
+      "Достань курицу и лук, курицу разбери на волокна. Морковь кружками в бульон, средний огонь 5 минут.",
+      "Лапша и курица в суп, средний огонь 4–5 минут. Соевый соус, соль по вкусу.",
+      "Подавай с зелёным луком. Лапшу на заготовку лучше варить отдельно в кипящей воде на сильном огне, иначе в супе разбухнет."],
+  },
+
+  /* ===== Быстрые обеды и ужины ===== */
+  {
+    id: "carbonara", cats: ["lunch", "dinner"], name: "Карбонара",
+    time: "20 мин", mins: 20, serves: "1 порция", kcal: 850, protein: 40,
+    tags: ["быстрое", "ресторанное", "паста"], needs: ["spaghetti", "bacon", "eggs", "parmesan"],
+    ingr: [["Спагетти", "120 г"], ["Бекон или панчетта", "70 г"], ["Желтки", "2 шт"], ["Яйцо целое", "1 шт"],
+      ["Пармезан", "30 г"], ["Чёрный перец", "много"]],
+    steps: ["Вари спагетти в солёной воде на сильном огне на 1 минуту меньше, чем на пачке.",
+      "Бекон полосками на холодную сковороду, средний огонь, до хруста. Выключи огонь.",
+      "В миске: желтки, яйцо, тёртый пармезан, много перца.",
+      "Спагетти в сковороду с беконом, 50 мл воды от пасты, перемешай. Огонь выключен.",
+      "Подожди 30 секунд, влей яичную смесь и быстро мешай.",
+      "Добавляй воду от пасты по ложке до кремового соуса. Сливки не нужны."],
+    tip: "Если яйца свернулись, сковорода была слишком горячей.",
+  },
+  {
+    id: "gambas", cats: ["lunch", "dinner"], name: "Креветки в чесночном масле с пастой",
+    time: "15 мин", mins: 15, serves: "1 порция", kcal: 760, protein: 44,
+    tags: ["быстрое", "ресторанное", "морепродукты", "паста", "острое"],
+    needs: ["shrimp", "spaghetti", "garlic", "butter", "lemon", "chili"],
+    ingr: [["Креветки очищенные", "200 г"], ["Спагетти", "120 г"], ["Чеснок", "3 зубчика"],
+      ["Оливковое масло", "3 ст. л."], ["Хлопья чили", "щепоть"], ["Сливочное масло", "15 г"], ["Лимон", "½ шт"]],
+    steps: ["Креветки в пакете в холодную воду на 10 минут. Поставь пасту вариться на сильном огне.",
+      "Обсуши креветки досуха.",
+      "Чеснок пластинами в масле на слабом огне 2 минуты до светлого золота.",
+      "Сильный огонь, креветки по 1–1,5 минуты с каждой стороны. Соль, чили.",
+      "Сними с огня: сливочное масло, лимон, 2–3 ложки воды от пасты, спагетти."],
+  },
+  {
+    id: "cacio", cats: ["lunch", "dinner"], name: "Качо э пепе",
+    time: "15 мин", mins: 15, serves: "1 порция", kcal: 700, protein: 25,
+    tags: ["быстрое", "паста", "вегетарианское", "ресторанное"], needs: ["spaghetti", "parmesan", "butter"],
+    ingr: [["Спагетти", "120 г"], ["Пармезан, мелко тёртый", "50 г"], ["Сливочное масло", "15 г"],
+      ["Чёрный перец, крупно молотый", "1 ч. л."]],
+    steps: ["Вари спагетти в небольшом количестве солёной воды на сильном огне: вода станет крахмальной.",
+      "Перец обжарь на сухой сковороде на среднем огне 30 секунд, добавь масло и половник воды от пасты.",
+      "Переложи спагетти, перемешай. Сними с огня.",
+      "Подсыпай сыр по горсти, активно перемешивая и добавляя воду, пока не получится гладкий соус."],
+    tip: "Сыр клеится комками, если сковорода слишком горячая. Работай без огня.",
+  },
+  {
+    id: "pesto-pasta", cats: ["lunch", "dinner"], name: "Паста с песто, курицей и черри",
+    time: "15 мин", mins: 15, serves: "1 порция", kcal: 820, protein: 48,
+    tags: ["быстрое", "паста", "белок"], needs: ["spaghetti", "pesto", "chicken-fillet", "cherry", "parmesan"],
+    ingr: [["Спагетти", "120 г"], ["Куриное филе", "150 г"], ["Песто", "2 ст. л."], ["Помидоры черри", "6 шт"],
+      ["Пармезан", "15 г"], ["Оливковое масло", "1 ст. л."]],
+    steps: ["Поставь пасту вариться в солёной воде на сильном огне.",
+      "Филе тонкими полосками, посоли. Сковорода на сильный огонь, масло, курица 4–5 минут до золота.",
+      "Убавь до среднего, черри половинками на 1 минуту.",
+      "Сними с огня: спагетти, песто, 2–3 ложки воды от пасты, перемешай. Сверху пармезан."],
+    tip: "Песто не греют на огне: базилик темнеет и горчит.",
+  },
+  {
+    id: "tuna-pasta", cats: ["lunch", "dinner"], name: "Паста с тунцом, каперсами и лимоном",
+    time: "15 мин", mins: 15, serves: "1 порция", kcal: 750, protein: 40,
+    tags: ["быстрое", "паста", "рыба", "хранится неделю+"], needs: ["spaghetti", "tuna", "capers", "lemon", "garlic", "chili"],
+    ingr: [["Спагетти", "120 г"], ["Тунец в масле", "1 банка"], ["Каперсы", "1 ст. л."], ["Чеснок", "2 зубчика"],
+      ["Лимон", "цедра и сок ½"], ["Хлопья чили", "щепоть"]],
+    steps: ["Поставь пасту вариться на сильном огне.",
+      "Чеснок в масле от тунца на слабом огне 1 минуту, чили, каперсы.",
+      "Средний огонь: тунец кусочками, прогрей 1 минуту.",
+      "Спагетти, ложка воды от пасты, лимонный сок и цедра."],
+    tip: "Все продукты хранятся месяцами: запасной обед на любой день.",
+  },
+  {
+    id: "creamy-chicken", cats: ["lunch", "dinner"], name: "Курица в сливочно-грибном соусе с пастой",
+    time: "30 мин", mins: 30, serves: "2 порции", kcal: 900, protein: 50,
+    tags: ["сытное", "паста"], needs: ["chicken-fillet", "mushrooms", "cream", "garlic", "parmesan", "spaghetti"],
+    ingr: [["Куриное филе", "300 г"], ["Шампиньоны", "200 г"], ["Сливки", "200 мл"], ["Чеснок", "2 зубчика"],
+      ["Пармезан", "30 г"], ["Спагетти", "200 г"]],
+    steps: ["Филе кусочками, посоли, обжарь на сильном огне до золота 5–6 минут, отложи.",
+      "Грибы пластинами на той же сковороде на сильном огне 6 минут, чеснок 30 секунд.",
+      "Слабый огонь: сливки, пармезан, курицу обратно, 3 минуты.",
+      "Вмешай спагетти (сварены на сильном огне по пачке) с ложкой воды от пасты."],
+    tip: "Вторую порцию в контейнер на ужин.",
+  },
+  {
+    id: "turkey-cream", cats: ["lunch", "dinner"], name: "Индейка в сливочно-горчичном соусе с гречкой",
+    time: "25 мин", mins: 25, serves: "2 порции", kcal: 760, protein: 52,
+    tags: ["сытное", "белок"], needs: ["turkey", "cream", "dijon", "onion", "buckwheat", "butter"],
+    ingr: [["Филе индейки", "350 г"], ["Лук", "½ шт"], ["Сливки", "150 мл"], ["Дижонская горчица", "1 ст. л."],
+      ["Сливочное масло", "15 г"], ["Гречка", "150 г"], ["Соль, перец", "по вкусу"]],
+    steps: ["Гречку промой, залей водой 1 : 2, посоли. Сильный огонь до кипения, потом слабый под крышкой 15 минут.",
+      "Индейку брусочками, посоли. Сильный огонь, масло, обжарь 5 минут до румяности, отложи.",
+      "Средний огонь: лук на сливочном масле 3 минуты.",
+      "Слабый огонь: сливки и горчица, индейку обратно, 3 минуты до загустения.",
+      "Гречку с маслом, сверху индейку с соусом."],
+    tip: "Вторая порция стоит в холодильнике 3 дня.",
+  },
+  {
+    id: "turkey-teriyaki", cats: ["lunch", "dinner"], name: "Индейка терияки с овощами и рисом",
+    time: "20 мин", mins: 20, serves: "1 порция", kcal: 720, protein: 48,
+    tags: ["быстрое", "азиатское"], needs: ["turkey", "frozenveg", "ginger", "garlic", "rice", "green-onion"],
+    ingr: [["Филе индейки", "180 г"], ["Замороженные овощи", "150 г"], ["Соевый соус", "2 ст. л."], ["Мёд", "1 ст. л."],
+      ["Имбирь тёртый", "1 ч. л."], ["Чеснок", "1 зубчик"], ["Крахмал", "½ ч. л. в 2 ст. л. воды"],
+      ["Рис", "1 порция (можно вчерашний)"], ["Зелёный лук", "к подаче"]],
+    steps: ["Соус: соевый, мёд, имбирь, чеснок, крахмал с водой.",
+      "Индейку тонкими полосками. Сильный огонь, масло, 3–4 минуты до румяности, отложи.",
+      "Сильный огонь: овощи 3 минуты, помешивая.",
+      "Индейку обратно, влей соус, средний огонь, 1 минута до глазури.",
+      "На рис, сверху зелёный лук."],
+  },
+  {
+    id: "fried-rice", cats: ["lunch", "dinner"], name: "Жареный рис с яйцом, креветками и зелёным луком",
+    time: "12 мин", mins: 12, serves: "1 порция", kcal: 700, protein: 35,
+    tags: ["быстрое", "азиатское", "из заготовки", "морепродукты"],
+    needs: ["rice", "eggs", "shrimp", "green-onion", "garlic", "frozenveg"],
+    ingr: [["Варёный рис (вчерашний)", "1 порция"], ["Яйца", "2 шт"], ["Креветки", "100 г"],
+      ["Замороженные овощи", "горсть"], ["Чеснок", "1 зубчик"], ["Соевый соус", "1,5 ст. л."], ["Зелёный лук", "2 пера"]],
+    steps: ["Сковорода на сильный огонь, 1 ст. л. масла. Креветки 2 минуты, отложи.",
+      "Сильный огонь: чеснок и овощи 2 минуты.",
+      "Рис, жарь на сильном огне 3 минуты, не мешая постоянно, чтобы подрумянился.",
+      "Сдвинь рис, вбей яйца, размешай до хлопьев, смешай с рисом.",
+      "Креветки, соевый соус, зелёный лук."],
+    tip: "Свежий рис слипается. Нужен вчерашний, из холодильника.",
+  },
+  {
+    id: "udon", cats: ["lunch", "dinner"], name: "Лапша с курицей и арахисовым соусом",
+    time: "15 мин", mins: 15, serves: "1 порция", kcal: 780, protein: 42,
+    tags: ["быстрое", "азиатское", "острое"], needs: ["noodles", "chicken-fillet", "peanut", "garlic", "lemon", "cucumber", "green-onion", "chili"],
+    ingr: [["Лапша", "1 порция"], ["Куриное филе", "150 г"], ["Арахисовая паста", "1,5 ст. л."],
+      ["Соевый соус", "1 ст. л."], ["Мёд", "1 ч. л."], ["Лимонный сок", "1 ст. л."], ["Чеснок", "½ зубчика"],
+      ["Огурец", "½ шт"], ["Зелёный лук, чили", "к подаче"]],
+    steps: ["Соус: паста, соевый, мёд, лимон, тёртый чеснок, 2–3 ст. л. горячей воды.",
+      "Курицу полосками обжарь на сильном огне 5 минут.",
+      "Свари лапшу в кипящей воде на сильном огне по пачке, смешай с соусом.",
+      "Сверху курица, огурец соломкой, лук, чили."],
+  },
+  {
+    id: "quesadilla", cats: ["lunch", "dinner"], name: "Кесадилья с курицей и сыром",
+    time: "10 мин", mins: 10, serves: "1 порция", kcal: 750, protein: 48,
+    tags: ["быстрое", "из заготовки", "сытное"], needs: ["tortilla", "chicken", "cheese", "smetana"],
+    ingr: [["Тортильи", "2 шт"], ["Курица из заготовки", "1 порция"], ["Сыр тёртый", "60 г"], ["Сметана", "к подаче"]],
+    steps: ["Курицу нарежь мелко.",
+      "На тортилью сыр, курицу, ещё сыр, накрой второй.",
+      "Сухая сковорода, средний огонь, по 2 минуты с каждой стороны до хруста и расплавленного сыра.",
+      "Режь на 4 части, подавай со сметаной."],
+  },
+  {
+    id: "shawarma", cats: ["lunch", "dinner"], name: "Шаурма с курицей из заготовки и чесночным соусом",
+    time: "10 мин", mins: 10, serves: "1 порция", kcal: 780, protein: 50,
+    tags: ["быстрое", "из заготовки", "сытное"], needs: ["tortilla", "chicken", "cucumber", "cherry", "romaine", "yogurt", "garlic"],
+    ingr: [["Тортилья большая", "1–2 шт"], ["Курица из заготовки", "1 порция"], ["Огурец", "½ шт"],
+      ["Помидоры черри", "4 шт"], ["Салат ромэн", "2 листа"], ["Соус: йогурт", "3 ст. л."], ["Соус: чеснок", "½ зубчика"]],
+    steps: ["Соус: йогурт, тёртый чеснок, соль.",
+      "Курицу нарежь и прогрей на сковороде на среднем огне 2 минуты.",
+      "Тортилья: соус, салат, огурец, черри, курица. Сверни конвертом.",
+      "Обжарь швом вниз на сухой сковороде на среднем огне по 1 минуте с каждой стороны."],
+  },
+  {
+    id: "zucchini-fritters", cats: ["lunch", "dinner", "snack"], name: "Оладьи из кабачка с фетой и чесночным йогуртом",
+    time: "25 мин", mins: 25, serves: "2 порции (10 шт)", kcal: 480, protein: 22,
+    tags: ["вегетарианское", "лёгкое", "выходные"], needs: ["zucchini", "eggs", "feta", "dill", "yogurt", "garlic"],
+    ingr: [["Кабачок", "1 большой (500 г)"], ["Яйца", "2 шт"], ["Фета", "80 г"], ["Мука", "4 ст. л."],
+      ["Укроп", "несколько веточек"], ["Соус: йогурт", "150 г"], ["Соус: чеснок", "½ зубчика"]],
+    steps: ["Кабачок натри, посоли, через 10 минут крепко отожми руками.",
+      "Смешай с яйцами, раскрошенной фетой, мукой, укропом и перцем.",
+      "Сковорода на средний огонь, масло. Выкладывай по ложке, жарь по 3 минуты с каждой стороны до золота.",
+      "Соус: йогурт с тёртым чесноком и солью. Для белка добавь глазунью."],
+  },
+  {
+    id: "salad-chicken", cats: ["lunch", "dinner"], name: "Салат с курицей, авокадо и яйцом",
+    time: "10 мин", mins: 10, serves: "1 порция", kcal: 650, protein: 52,
+    tags: ["салат", "лёгкое", "быстрое", "из заготовки"], needs: ["chicken", "romaine", "avocado", "eggs", "cherry", "dijon"],
+    ingr: [["Курица из заготовки", "1 порция без риса"], ["Салат ромэн", "4–5 листьев"], ["Авокадо", "½ шт"],
+      ["Варёное яйцо", "1–2 шт"], ["Помидоры черри", "6 шт"], ["Заправка: горчица, мёд", "по 1 ч. л."],
+      ["Заправка: оливковое масло", "2 ст. л."], ["Заправка: лимонный сок", "1 ч. л."]],
+    steps: ["Разогрей курицу 1 минуту в микроволновке или на сковороде на среднем огне, нарежь полосками.",
+      "Ромэн порви руками, черри пополам, авокадо и яйцо дольками.",
+      "Заправку взбей вилкой, полей перед едой."],
+  },
+  {
+    id: "tuna-salad", cats: ["lunch", "dinner"], name: "Салат с тунцом, фасолью и яйцом",
+    time: "10 мин", mins: 10, serves: "1 порция", kcal: 620, protein: 45,
+    tags: ["салат", "рыба", "быстрое", "хранится неделю+"], needs: ["tuna", "beans", "eggs", "cucumber", "onion", "romaine", "lemon"],
+    ingr: [["Тунец", "1 банка"], ["Фасоль красная", "½ банки"], ["Яйца варёные", "2 шт"], ["Огурец", "1 шт"],
+      ["Лук", "¼ шт"], ["Салат ромэн", "3–4 листа"], ["Лимонный сок и оливковое масло", "по 1 ст. л."]],
+    steps: ["Яйца: в кипящую воду на среднем огне на 9 минут, потом в холодную воду. Или возьми яйца, сваренные в воскресенье.",
+      "Фасоль промой, лук тонко, огурец кубиками, салат крупно.",
+      "Сверху тунец кусками и яйца половинками.",
+      "Полей лимонным соком и маслом, соль, перец."],
+  },
+  {
+    id: "caesar", cats: ["lunch", "dinner"], name: "Цезарь с курицей",
+    time: "25 мин", mins: 25, serves: "1–2 порции", kcal: 680, protein: 50,
+    tags: ["салат", "ресторанное"], needs: ["chicken-fillet", "romaine", "parmesan", "bread", "yogurt", "dijon", "garlic", "lemon"],
+    ingr: [["Куриное филе", "250 г"], ["Салат ромэн", "1 кочан"], ["Пармезан", "30 г"], ["Хлеб", "2 ломтика"],
+      ["Соус: греческий йогурт", "3 ст. л."], ["Соус: дижонская горчица", "1 ч. л."], ["Соус: чеснок", "½ зубчика"],
+      ["Соус: лимонный сок", "1 ч. л."], ["Соус: оливковое масло", "1 ст. л."]],
+    steps: ["Филе посоли, обжарь на среднем огне по 5–6 минут с каждой стороны, дай отдохнуть.",
+      "Хлеб кубиками с маслом и солью: на сковороду на средний огонь на 4 минуты или в духовку 200 °C на 7 минут до хруста.",
+      "Соус: йогурт, горчица, тёртый чеснок, лимон, масло, 15 г тёртого пармезана.",
+      "Ромэн крупно, соус, перемешай. Сверху курица ломтиками, сухарики, стружка пармезана."],
+  },
+  {
+    id: "salad-halloumi", cats: ["lunch", "dinner"], name: "Тёплый салат с халлуми, нутом и гранатом",
+    time: "15 мин", mins: 15, serves: "1 порция", kcal: 740, protein: 34,
+    tags: ["салат", "быстрое", "вегетарианское", "хранится неделю+"], needs: ["halloumi", "chickpeas", "romaine", "cherry", "lemon", "chili", "pomegranate"],
+    ingr: [["Халлуми", "125 г"], ["Нут", "½ банки"], ["Салат ромэн", "4–5 листьев"], ["Помидоры черри", "8 шт"],
+      ["Зёрна граната", "2 ст. л."], ["Оливковое масло", "2 ст. л."], ["Лимон", "½ шт"], ["Мёд", "1 ч. л."], ["Хлопья чили", "щепоть"]],
+    steps: ["Нут обсуши, обжарь на сильном огне 5 минут до хруста, соль, чили.",
+      "Халлуми ломтиками на сухой сковороде на среднем огне по 1,5 минуты с каждой стороны.",
+      "Ромэн и черри в миску, сверху нут, сыр и гранат.",
+      "Полей маслом с лимоном, на сыр немного мёда."],
+  },
+  {
+    id: "greek-salad", cats: ["lunch", "dinner"], name: "Греческий салат с фетой",
+    time: "10 мин", mins: 10, serves: "1 порция", kcal: 450, protein: 15,
+    tags: ["салат", "лёгкое", "вегетарианское", "без готовки"], needs: ["cucumber", "cherry", "bell-pepper", "onion", "feta", "olives"],
+    ingr: [["Огурец", "1 шт"], ["Помидоры черри", "8 шт"], ["Перец болгарский", "½ шт"], ["Лук", "¼ шт"],
+      ["Фета", "80 г"], ["Оливки", "горсть"], ["Оливковое масло", "2 ст. л."], ["Сушёный орегано", "щепоть"]],
+    steps: ["Овощи крупно, лук тонкими кольцами.",
+      "Сверху целый кусок феты и оливки.",
+      "Масло, орегано, соль. Не мешай, ешь как есть."],
+    tip: "Для массы добавь курицу из заготовки или 2 яйца.",
+  },
+  {
+    id: "caprese", cats: ["lunch", "dinner", "snack"], name: "Капрезе с моцареллой, черри и песто",
+    time: "5 мин", mins: 5, serves: "1 порция", kcal: 420, protein: 20,
+    tags: ["салат", "без готовки", "вегетарианское", "ресторанное"], needs: ["mozzarella", "cherry", "pesto", "bread"],
+    ingr: [["Моцарелла", "1 шарик (125 г)"], ["Помидоры черри", "10 шт"], ["Песто", "1 ст. л."],
+      ["Оливковое масло", "1 ст. л."], ["Крупная соль, перец", "по вкусу"], ["Хлеб", "к подаче"]],
+    steps: ["Моцареллу порви руками, черри разрежь пополам.",
+      "Песто разведи ложкой масла и полей сверху.",
+      "Крупная соль, перец. Хлеб подсуши на сухой сковороде на среднем огне."],
+  },
+  {
+    id: "salmon-soup", cats: ["lunch", "dinner"], name: "Сливочный суп с лососем (лохикейтто)",
+    time: "30 мин", mins: 30, serves: "3 порции", kcal: 520, protein: 30,
+    tags: ["суп", "рыба"], needs: ["salmon-soup", "potato", "onion", "carrot", "cream", "dill"],
+    ingr: [["Лосось", "300 г"], ["Картофель", "3 шт"], ["Лук", "1 шт"], ["Морковь", "1 шт"],
+      ["Сливки", "200 мл"], ["Вода", "800 мл"], ["Укроп", "пучок"], ["Сливочное масло", "15 г"]],
+    steps: ["Лук и морковь на масле в кастрюле, средний огонь, 5 минут.",
+      "Картофель кубиками, вода, соль. Сильный огонь до кипения, потом средний 12 минут.",
+      "Лосось кубиками и сливки, 5 минут на слабом огне, не кипятить.",
+      "Много укропа, перец. Остальное в контейнеры на 2 дня."],
+  },
+  {
+    id: "burger", cats: ["lunch", "dinner"], name: "Смэш-бургер",
+    time: "20 мин", mins: 20, serves: "1 бургер", kcal: 900, protein: 45,
+    tags: ["ресторанное", "выходные", "сытное"], needs: ["mince", "buns", "cheese", "onion", "pickles", "dijon", "smetana"],
+    ingr: [["Фарш", "180 г (2 шарика)"], ["Булочка бриошь", "1 шт"], ["Сыр", "2 ломтика"], ["Лук", "¼ шт"],
+      ["Маринованный огурец", "1 шт"], ["Соус: сметана", "1 ст. л."], ["Соус: дижонская горчица", "1 ч. л."]],
+    steps: ["Булочку разрежь и подрумянь на сливочном масле на среднем огне, 1 минута.",
+      "Соус: сметана, горчица, мелко рубленный огурец.",
+      "Сковорода (лучше чугунная) на сильном огне, раскали до лёгкого дыма. Шарик фарша на сковороду и сразу раздави лопаткой в тонкую лепёшку. Посоли.",
+      "2 минуты на сильном огне до тёмной корочки, переверни, сыр сверху, 1 минута.",
+      "Собери: булочка, соус, две котлеты с сыром, лук, огурец."],
+  },
+  {
+    id: "steak", cats: ["dinner"], name: "Филе-миньон с розмарином и соусом из сковороды",
+    time: "30 мин", mins: 30, serves: "1 порция", kcal: 900, protein: 55,
+    tags: ["ресторанное", "выходные", "белок"],
+    needs: ["tenderloin", "butter", "garlic", "rosemary", "shallot", "wine", "broth", "asparagus", "potato"],
+    ingr: [["Говяжья вырезка, 4–5 см", "250–300 г"], ["Сливочное масло", "30 г + 15 г"], ["Чеснок", "2 зубчика"],
+      ["Розмарин", "2 веточки"], ["Шалот", "1 шт"], ["Красное вино", "50 мл"], ["Бульон", "100 мл"],
+      ["Пюре", "1 порция"], ["Спаржа", "1 пучок"]],
+    steps: ["Утром посоли стейк крупной солью и оставь в холодильнике без плёнки.",
+      "Достань за 40 минут, обсуши.",
+      "Сковорода (лучше чугунная) на сильном огне почти до дыма, капля масла. По 2–3 минуты с каждой стороны, потом бока.",
+      "Средний огонь: масло, чеснок, розмарин. Поливай стейк пенящимся маслом 1–2 минуты.",
+      "Сними при 52–54 °C внутри. Отдых 5–7 минут.",
+      "Соус: средний огонь, шалот 1 минута, вино выпарь вдвое, бульон выпарь вдвое, сними с огня, вмешай 15 г холодного масла.",
+      "Спаржа 3–4 минуты на сковороде с маслом и солью на сильном огне."],
+  },
+  {
+    id: "salmon", cats: ["dinner"], name: "Лосось с хрустящей кожей, соус лимон, масло, каперсы",
+    time: "15 мин", mins: 15, serves: "1 порция", kcal: 780, protein: 45,
+    tags: ["ресторанное", "выходные", "рыба", "быстрое"], needs: ["salmon", "butter", "capers", "lemon", "rice"],
+    ingr: [["Лосось с кожей", "200–250 г"], ["Сливочное масло", "30 г"], ["Каперсы", "1 ст. л."],
+      ["Лимон", "½ шт"], ["Рис", "1 порция"]],
+    steps: ["Кожу обсуши досуха, посоли.",
+      "Сковорода на средне-сильном огне, масло. Кожей вниз, прижми лопаткой на 10 секунд.",
+      "Средний огонь, 5–6 минут, пока рыба не побелеет на ⅔. Переверни на 1 минуту.",
+      "Соус: средний огонь, масло в сковороду до орехового цвета, каперсы, лимонный сок.",
+      "Рис, рыба кожей вверх, соус вокруг."],
+  },
+  {
+    id: "duck", cats: ["dinner"], name: "Утиная грудка с апельсиново-медовым соусом",
+    time: "30 мин", mins: 30, serves: "1 порция", kcal: 850, protein: 45,
+    tags: ["ресторанное", "выходные"], needs: ["duck", "orange", "butter", "rosemary", "potato", "pomegranate"],
+    ingr: [["Утиная грудка", "1 шт"], ["Апельсин", "1 шт (сок и цедра)"], ["Мёд", "1 ст. л."],
+      ["Сливочное масло", "15 г"], ["Розмарин", "1 веточка"], ["Зёрна граната", "1 ст. л."], ["Пюре или картофель", "к подаче"]],
+    steps: ["Надрежь кожу сеткой, не задевая мясо. Посоли.",
+      "Кожей вниз на ХОЛОДНУЮ сухую сковороду, слабый-средний огонь, 12–15 минут. Жир вытапливается, кожа хрустит.",
+      "Слей жир (на нём потом отлично жарить картошку). Средний огонь, переверни на 2–3 минуты.",
+      "Отдых 8 минут, внутри 56–58 °C.",
+      "Соус: средний огонь, в сковороду сок и цедру апельсина, мёд, розмарин, выпарь 3 минуты до сиропа, сними с огня, вмешай масло.",
+      "Нарежь ломтиками, полей соусом, посыпь гранатом."],
+  },
+  {
+    id: "dorado", cats: ["dinner"], name: "Дорадо, запечённая с лимоном и розмарином",
+    time: "30 мин (10 активно)", mins: 30, serves: "1 порция", kcal: 550, protein: 45,
+    tags: ["рыба", "лёгкое", "выходные", "ресторанное"], needs: ["dorado", "lemon", "rosemary", "garlic", "potato"],
+    ingr: [["Дорадо целиком", "1 шт"], ["Лимон", "½ шт"], ["Розмарин", "1 веточка"], ["Чеснок", "2 зубчика"],
+      ["Картофель мелкий", "4 шт"], ["Оливковое масло", "2 ст. л."]],
+    steps: ["Картофель дольками с маслом и солью на противень, духовка 220 °C, 15 минут.",
+      "Рыбу обсуши, сделай 3 надреза на боках, посоли снаружи и внутри.",
+      "В брюшко лимон, розмарин, чеснок. Смажь маслом.",
+      "Рыбу к картофелю, ещё 18–20 минут при 220 °C. Готова, когда спинной плавник легко вынимается."],
+  },
+  {
+    id: "risotto", cats: ["dinner"], name: "Ризотто с грибами и пармезаном",
+    time: "35 мин", mins: 35, serves: "2 порции", kcal: 750, protein: 22,
+    tags: ["ресторанное", "вегетарианское", "выходные"], needs: ["arborio", "mushrooms", "shallot", "broth", "parmesan", "butter"],
+    ingr: [["Рис арборио", "160 г"], ["Шампиньоны", "250 г"], ["Шалот", "1 шт"], ["Горячий бульон", "900 мл"],
+      ["Пармезан", "40 г"], ["Сливочное масло", "40 г"], ["Белое вино (по желанию)", "80 мл"]],
+    steps: ["Бульон в ковше держи на слабом огне, чтобы был горячим.",
+      "Грибы обжарь на сильном огне до золота, отложи.",
+      "Средний огонь: шалот на 15 г масла 2 минуты, рис 1 минуту до прозрачности краёв, вино до испарения.",
+      "Средний огонь: подливай горячий бульон по половнику, помешивая, 18 минут.",
+      "Рис мягкий, с лёгкой серединкой: верни грибы, сними с огня.",
+      "Вмешай холодное масло и пармезан, накрой на 1 минуту. Консистенция как у волны."],
+  },
+
+  /* ===== Перекусы ===== */
+  {
+    id: "yogurt", cats: ["snack"], name: "Греческий йогурт с орехами в мёду",
+    time: "1 мин", mins: 1, serves: "1 порция", kcal: 330, protein: 15,
+    tags: ["быстрое", "без готовки", "лёгкое"], needs: ["yogurt", "nuts"],
+    ingr: [["Греческий йогурт", "1 стаканчик"], ["Орехи в мёду", "2 ст. л."]],
+    steps: ["Орехи сверху на йогурт."],
+  },
+  {
+    id: "parfait", cats: ["snack", "breakfast"], name: "Парфе: йогурт, овсянка, ягоды и мёд",
+    time: "3 мин", mins: 3, serves: "1 стакан", kcal: 450, protein: 22,
+    tags: ["быстрое", "без готовки", "сладкое", "день тренировки"], needs: ["yogurt", "oats", "berries", "nuts"],
+    ingr: [["Греческий йогурт", "1 стаканчик"], ["Овсяные хлопья", "3 ст. л."], ["Ягоды (разморозить с вечера)", "горсть"],
+      ["Мёд", "1 ч. л."], ["Орехи", "1 ст. л."]],
+    steps: ["В стакан слоями: йогурт, хлопья, ягоды, ещё раз.", "Сверху мёд и орехи. Хлопья размякнут за 10 минут, если любишь мягче."],
+  },
+  {
+    id: "fruit-salad", cats: ["snack", "breakfast"], name: "Фруктовый салат с йогуртом, мёдом и гранатом",
+    time: "7 мин", mins: 7, serves: "1 порция", kcal: 420, protein: 18,
+    tags: ["быстрое", "без готовки", "сладкое", "лёгкое"], needs: ["mandarin", "kiwi", "banana", "pomegranate", "yogurt"],
+    ingr: [["Мандарины", "2 шт"], ["Киви", "1 шт"], ["Банан", "½ шт"], ["Зёрна граната", "2 ст. л."],
+      ["Греческий йогурт", "4 ст. л."], ["Мёд", "1 ч. л."], ["Мята или лимонная цедра", "по желанию"]],
+    steps: ["Мандарины на дольки, киви и банан кружками.",
+      "Йогурт смешай с мёдом и ложкой мандаринового сока.",
+      "Фрукты в миску, сверху соус и зёрна граната."],
+    tip: "Гранат быстро чистится в миске с водой: зёрна тонут, плёнки всплывают.",
+  },
+  {
+    id: "baked-pear", cats: ["snack", "topping"], name: "Груша, запечённая с мёдом, орехами и корицей",
+    time: "5 мин + 25 в духовке", mins: 30, serves: "2 половинки", kcal: 280, protein: 4,
+    tags: ["сладкое", "выходные", "лёгкое"], needs: ["pear", "nuts", "butter", "cinnamon"],
+    ingr: [["Груша плотная", "1 шт"], ["Мёд", "1 ст. л."], ["Орехи рубленые", "1 ст. л."], ["Сливочное масло", "10 г"],
+      ["Корица", "щепоть"], ["Йогурт или творог", "к подаче"]],
+    steps: ["Включи духовку на 190 °C.",
+      "Грушу разрежь пополам, ложкой убери сердцевину.",
+      "В углубление кусочек масла, орехи, мёд, корица.",
+      "Духовка 190 °C, 25 минут, пока груша не станет мягкой. Подавай тёплой с ложкой йогурта или на творог."],
+  },
+  {
+    id: "boiled-eggs", cats: ["snack"], name: "Яйца вкрутую с крупной солью и паприкой",
+    time: "1 мин (сварены в воскресенье)", mins: 1, serves: "2 яйца", kcal: 160, protein: 13,
+    tags: ["быстрое", "белок", "день тренировки"], needs: ["eggs", "paprika"],
+    ingr: [["Яйца вкрутую", "2 шт"], ["Крупная соль", "щепоть"], ["Паприка копчёная", "щепоть"]],
+    steps: ["В воскресенье: яйца в кипящую воду, средний огонь, 9 минут, потом в холодную воду. В холодильнике неделю, в скорлупе.",
+      "Почисти, разрежь пополам, посыпь солью и паприкой."],
+  },
+  {
+    id: "pb-toast", cats: ["snack", "breakfast"], name: "Тост с арахисовой пастой, бананом и мёдом",
+    time: "3 мин", mins: 3, serves: "1 порция", kcal: 450, protein: 14,
+    tags: ["быстрое", "сладкое", "день тренировки"], needs: ["bread", "peanut", "banana"],
+    ingr: [["Хлеб", "2 ломтика"], ["Арахисовая паста", "2 ст. л."], ["Банан", "1 шт"], ["Мёд", "1 ч. л."], ["Соль хлопьями", "щепоть"]],
+    steps: ["Подсуши хлеб на сухой сковороде на среднем огне или в тостере.", "Паста, банан кружками, мёд и щепоть соли."],
+  },
+
+  /* ===== К творогу ===== */
+  {
+    id: "berry-sauce", cats: ["topping"], name: "Ягодный соус с мёдом и лимоном",
+    time: "10 мин", mins: 10, serves: "банка на неделю", kcal: 40, kcalNote: "на 1 ст. л.", protein: 0,
+    tags: ["хранится неделю+", "сладкое"], needs: ["berries", "lemon"],
+    ingr: [["Ягоды замороженные", "300 г"], ["Мёд", "2–3 ст. л."], ["Лимон", "½ шт"], ["Соль", "крошечная щепоть"],
+      ["Крахмал (по желанию)", "1 ч. л. в 1 ст. л. воды"]],
+    steps: ["Ягоды в ковш на средний огонь на 5 минут.", "Раздави половину вилкой.",
+      "Слабый огонь: мёд, лимон, соль, ещё 3 минуты. Для густоты крахмал на 1 минуту.",
+      "Остуди, в банку. Хранится 7–10 дней."],
+  },
+  {
+    id: "honey-nuts", cats: ["topping", "snack"], name: "Орехи в мёду с корицей и солью",
+    time: "15 мин", mins: 15, prep: true, serves: "банка на 2 недели", kcal: 90, kcalNote: "на 1 ст. л.", protein: 2,
+    tags: ["хранится неделю+", "сладкое"], needs: ["nuts", "cinnamon"],
+    ingr: [["Орехи", "150 г"], ["Мёд", "2 ст. л."], ["Корица", "½ ч. л."], ["Крупная соль", "щепоть"]],
+    steps: ["Орехи на противень, духовка 170 °C, 8 минут. Без духовки: сухая сковорода, средний огонь, 5 минут, помешивая.", "Смешай горячими с мёдом, корицей, солью.",
+      "На пергамент, ещё 5–7 минут при 170 °C.", "Остуди, разломай. Банка, комнатная температура."],
+  },
+  {
+    id: "salted-caramel", cats: ["topping"], name: "Солёная карамель",
+    time: "15 мин", mins: 15, serves: "банка на 2 недели", kcal: 60, kcalNote: "на 1 ст. л.", protein: 0,
+    tags: ["сладкое", "хранится неделю+", "ресторанное"], needs: ["cream", "butter"],
+    ingr: [["Сахар", "150 г"], ["Сливочное масло", "40 г"], ["Сливки, тёплые", "100 мл"], ["Соль хлопьями", "½ ч. л."]],
+    steps: ["Сахар в ковш или сотейник с толстым дном, средний огонь. Не мешай, только покачивай.",
+      "Когда станет янтарным (5–7 минут), сними с огня и вмешай масло. Будет бурлить, осторожно.",
+      "Влей тёплые сливки, верни на слабый огонь на 1 минуту.",
+      "Соль. Остуди, в банку. В холодильнике 2 недели, густеет на холоде."],
+  },
+  {
+    id: "caramel-banana", cats: ["topping"], name: "Карамельные бананы с корицей",
+    time: "5 мин", mins: 5, serves: "1 порция", kcal: 200, protein: 2,
+    tags: ["быстрое", "сладкое"], needs: ["banana", "butter", "cinnamon"],
+    ingr: [["Банан", "1 шт"], ["Сливочное масло", "10 г"], ["Мёд", "1 ч. л."], ["Корица", "щепоть"]],
+    steps: ["Банан кружками на масло, средний огонь, 1 минута с каждой стороны.", "Мёд и корица, ещё 30 секунд. Сразу на творог."],
+  },
+  {
+    id: "apple-compote", cats: ["topping"], name: "Яблоки, тушёные с корицей и мёдом",
+    time: "15 мин", mins: 15, serves: "банка на 5 дней", kcal: 60, kcalNote: "на 2 ст. л.", protein: 0,
+    tags: ["сладкое", "лёгкое"], needs: ["apple", "butter", "cinnamon"],
+    ingr: [["Яблоки", "3 шт"], ["Сливочное масло", "15 г"], ["Мёд", "2 ст. л."], ["Корица", "½ ч. л."], ["Лимонный сок", "1 ч. л."]],
+    steps: ["Яблоки кубиками на масло, средний огонь, 8 минут до мягкости.", "Слабый огонь: мёд, корица, лимон, ещё 3 минуты.",
+      "Тёплыми на творог или остуди и в банку."],
+  },
+  {
+    id: "mandarin-syrup", cats: ["topping"], name: "Мандариновый сироп с мёдом и цедрой",
+    time: "15 мин", mins: 15, serves: "банка на неделю", kcal: 35, kcalNote: "на 1 ст. л.", protein: 0,
+    tags: ["сладкое", "хранится неделю+"], needs: ["mandarin", "lemon"],
+    ingr: [["Мандарины", "4 шт (сок) + цедра 1 шт"], ["Мёд", "3 ст. л."], ["Лимонный сок", "1 ст. л."],
+      ["Крахмал (по желанию)", "1 ч. л. в 1 ст. л. воды"]],
+    steps: ["Выжми сок из мандаринов, сними тонкую цедру с одного.",
+      "Сок и цедра в ковш, средний огонь до кипения, потом слабый огонь 8 минут: уварится вдвое.",
+      "Мёд и лимон, ещё 1 минута. Для густоты крахмал, 1 минута.",
+      "Остуди, в банку. На творог, йогурт, оладьи или запеканку."],
+  },
+  {
+    id: "tahini-honey", cats: ["topping"], name: "Тахини с мёдом (вкус халвы)",
+    time: "1 мин", mins: 1, serves: "1 порция", kcal: 150, kcalNote: "на 1 ст. л.", protein: 3,
+    tags: ["без готовки", "сладкое", "быстрое"], needs: ["tahini"],
+    ingr: [["Тахини", "1 ст. л."], ["Мёд", "1 ч. л."], ["Соль", "щепоть"]],
+    steps: ["Размешай и полей творог. Отлично с бананом."],
+    tip: "Самая калорийная добавка: хороша, если вес стоит.",
+  },
+];
+
+/* Неделя по умолчанию. Индекс дня: 0 = суббота … 6 = пятница. */
+const SLOTS = [["b", "Завтрак", "breakfast"], ["l", "Обед", "lunch"], ["dn", "Ужин", "dinner"], ["s", "Перекус", "snack"]];
+const WEEK = [
+  { d: "Суббота", short: "Сб", js: 6, cook: "День заготовок. План во вкладке «Готовка».",
+    def: { b: "shakshuka", l: "chicken", dn: "steak", s: "parfait" } },
+  { d: "Воскресенье", short: "Вс", js: 0, cook: "Свежий ужин и то, что стоит всю неделю: соусы, орехи, яйца.",
+    def: { b: "banana-pancakes", l: "beef", dn: "salmon", s: "fruit-salad" } },
+  { d: "Понедельник", short: "Пн", js: 1, def: { b: "eggs", l: "chicken", dn: "beef", s: "yogurt" } },
+  { d: "Вторник", short: "Вт", js: 2, online: true, cook: "Онлайн-день: на обед есть час.",
+    def: { b: "omelette", l: "carbonara", dn: "chicken", s: "pb-toast" } },
+  { d: "Среда", short: "Ср", js: 3, def: { b: "tvorog", l: "chicken", dn: "beef", s: "boiled-eggs" } },
+  { d: "Четверг", short: "Чт", js: 4, def: { b: "sandwich", l: "beef", dn: "chicken", s: "fruit-salad" } },
+  { d: "Пятница", short: "Пт", js: 5, online: true, cook: "Онлайн-день: на обед есть час.",
+    def: { b: "salmon-toast", l: "gambas", dn: "beef", s: "yogurt" } },
+];
+
+const PLAN_TEXT = {
+  sat: [
+    "Сразу после магазина: мясо и рыбу, которые не готовишь в эти выходные, убери в морозилку. Половину хлеба тоже.",
+    "Мясо для ужина посоли крупной солью и положи в холодильник без плёнки.",
+    "Начни самую долгую заготовку (томлёное мясо, чили, тефтели). Пока она в духовке, делай остальные.",
+    "Гарниры (рис, гречка, пюре) вари один раз на все порции.",
+    "Перед сном разложи по контейнерам: что на Чт и Пт, сразу в морозилку. На столе ничего не оставляй дольше 2 часов.",
+  ],
+  sun: [
+    "Утром завтрак выходного дня.",
+    "То, что стоит всю неделю: соусы к творогу, орехи в мёду, ночная овсянка, 6 яиц вкрутую.",
+    "Ужин готовится свежим.",
+  ],
+  late: [
+    "Не успел приготовить мясо в субботу: сразу убери его сырым в морозилку.",
+    "Готовая еда стоит в холодильнике 3–4 дня. Поэтому четверг и пятница сразу в морозилке.",
+    "Креветки, бекон в вакууме, тунец, халлуми и нут живут неделями: это запас, если план сорвался.",
+    "Фрукты: бананы и киви съешь первыми, мандарины, груши, яблоки и гранат спокойно лежат неделю.",
+  ],
+  mass: [
+    "75 → 80 кг: около 5 месяцев при +0,25 кг в неделю.",
+    "Взвешивайся раз в неделю утром натощак. Цель: +0,2–0,3 кг в неделю.",
+    "Вес стоит две недели: добавь ещё один перекус в день (тост с арахисовой пастой, парфе) или тахини с мёдом к творогу.",
+    "Растёт быстрее 0,5 кг в неделю: перекусы с тегом «день тренировки» только в дни тренировок.",
+    "В свободные дни тренировка на всё тело: присед, жим, тяга, подтягивания.",
+  ],
+};
+
+// Блюда, которые берут порцию из чужой заготовки
+const USES = { "quesadilla": "chicken", "salad-chicken": "chicken", "shawarma": "chicken" };
+// Добавки к блюду: попадают в закуп и в план воскресенья
+const TOPPING_FOR = { "tvorog": ["berry-sauce", "honey-nuts"], "yogurt": ["honey-nuts"], "zapekanka": ["berry-sauce"] };
+// Где хранится заготовка не на обед и ужин
+const KEEP = { "burrito": "морозилка", "honey-nuts": "банка на полке" };
+// Сколько граммов основного продукта на порцию, для пересчёта закупа
+const MAIN = { "chicken": ["chicken", 300], "tikka": ["chicken", 300], "beef": ["beef", 300],
+  "chili": ["mince", 160], "meatballs": ["mince", 160], "burger": ["mince", 180],
+  "buckwheat-merchant": ["mince", 120], "meatball-soup": ["mince", 80], "chicken-soup": ["chicken", 125] };
+
+/* ================= ЛОГИКА ================= */
+
+const byId = Object.fromEntries(DISHES.map(d => [d.id, d]));
+function dish(id) {
+  const d = byId[id];
+  if (!d) throw new Error("Нет блюда с id «" + id + "» в списке DISHES");
+  return d;
+}
+// Проверка данных: ошибка сразу видна в консоли, а не тихо ломает страницу
+(function validate() {
+  const seen = new Set();
+  DISHES.forEach(d => {
+    if (seen.has(d.id)) throw new Error("id блюда «" + d.id + "» повторяется");
+    seen.add(d.id);
+    d.cats.forEach(c => { if (!CATS[c]) throw new Error("Блюдо «" + d.id + "»: неизвестная категория " + c); });
+    if (typeof d.mins !== "number") throw new Error("Блюдо «" + d.id + "»: нет mins");
+    d.needs.forEach(p => { if (!PRODUCTS[p]) throw new Error("Блюдо «" + d.id + "» ссылается на неизвестный продукт «" + p + "»"); });
+  });
+  Object.entries(USES).forEach(([a, b]) => { dish(a); if (!dish(b).prep) throw new Error("«" + b + "» не заготовка"); });
+  Object.entries(TOPPING_FOR).forEach(([a, list]) => { dish(a); list.forEach(dish); });
+  Object.keys(KEEP).forEach(dish);
+  Object.entries(MAIN).forEach(([id, [p]]) => { if (!dish(id).needs.includes(p)) throw new Error("MAIN «" + id + "»: продукта " + p + " нет в needs"); });
+  Object.values(PRODUCTS).forEach(([, , g]) => { if (!GROUPS[g]) throw new Error("Неизвестный отдел " + g); });
+  WEEK.forEach(w => SLOTS.forEach(([k, , cat]) => {
+    if (!dish(w.def[k]).cats.includes(cat)) throw new Error(w.d + ": «" + w.def[k] + "» не подходит в " + cat);
+  }));
+})();
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const tagHtml = t => `<span class="tag ${TAG_CLASS[t] || ""}">${esc(t)}</span>`;
+const plural = (n, one, few, many) => {
+  const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+};
+const shortName = p => PRODUCTS[p][0].split(/[,(:]/)[0].trim();
+const SLOT_CAT = Object.fromEntries(SLOTS.map(([k, , c]) => [k, c]));
+const SLOT_LABEL = Object.fromEntries(SLOTS.map(([k, l]) => [k, l]));
+
+// Фото блюда: img/<id>.jpg. Если файла нет, вместо фото видна красная подпись с путём.
+const photoHtml = d => `<img class="photo" src="img/${d.id}.jpg" alt="${esc(d.name)}" loading="lazy" decoding="async">`;
+document.addEventListener("error", e => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.classList.contains("photo")) return;
+  const box = document.createElement("div");
+  box.className = "photo photo-missing";
+  box.textContent = "Нет фото: " + img.getAttribute("src");
+  img.replaceWith(box);
+}, true);
+function card(id, src) {
+  const d = dish(id);
+  return `<button class="dish" data-dish="${d.id}">
+    ${photoHtml(d)}
+    ${src ? `<div class="where">${esc(src)}</div>` : ""}
+    <div class="name">${esc(d.name)}</div>
+    <div class="meta">${esc(d.time)} · ~${d.kcal} ккал${d.kcalNote ? " " + esc(d.kcalNote) : ""}${d.protein ? " · " + d.protein + " г белка" : ""}</div>
+    <div class="tags">${d.tags.map(tagHtml).join("")}</div>
+  </button>`;
+}
+
+/* --- План недели: исходный + замены, сохраняются на устройстве --- */
+const PLAN_KEY = "kitchen-menu-plan";
+let planWarning = "";
+function loadPlan() {
+  const raw = localStorage.getItem(PLAN_KEY);
+  const saved = raw ? JSON.parse(raw) : {};
+  const lost = [];
+  const plan = WEEK.map((w, i) => {
+    const day = {};
+    SLOTS.forEach(([k, , cat]) => {
+      const id = saved[i] && saved[i][k];
+      if (id && byId[id] && byId[id].cats.includes(cat)) day[k] = id;
+      else { if (id) lost.push(id); day[k] = w.def[k]; }
+    });
+    return day;
+  });
+  planWarning = lost.length ? "Из сохранённой недели пропали блюда (" + lost.join(", ") + "), на их месте исходные." : "";
+  return plan;
+}
+let plan = loadPlan();
+function savePlan() {
+  const diff = {};
+  plan.forEach((day, i) => SLOTS.forEach(([k]) => {
+    if (day[k] !== WEEK[i].def[k]) (diff[i] = diff[i] || {})[k] = day[k];
+  }));
+  localStorage.setItem(PLAN_KEY, JSON.stringify(diff));
+}
+
+// Подходит ли блюдо в этот день: будни ограничены временем
+function fits(d, i, k) {
+  if (i < 2 || d.prep || USES[d.id]) return true;
+  const cat = SLOT_CAT[k];
+  if (cat === "breakfast" || cat === "snack") return d.mins <= 10;
+  if (cat === "lunch" && WEEK[i].online) return d.mins <= 30;
+  return d.mins <= 15;
+}
+// Случайная неделя: 2 заготовки на будни (как в исходной неделе), остальное случайно из того, что успеешь
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function randomWeek() {
+  const mains = shuffle(DISHES.filter(d => d.prep && d.cats.includes("lunch") && d.cats.includes("dinner")));
+  if (mains.length < 2) throw new Error("Для случайной недели нужно хотя бы 2 заготовки на обед и ужин");
+  const [A, B] = [mains[0].id, mains[1].id];
+  const used = new Set();
+  // Берёт случайное блюдо слота, сначала из тех, что ещё не стоят в этой неделе
+  const pick = (i, k, extra = () => true) => {
+    const ok = DISHES.filter(d => d.cats.includes(SLOT_CAT[k]) && !d.prep && !USES[d.id] && fits(d, i, k) && extra(d));
+    if (!ok.length) throw new Error("Нет блюд для слота " + k + " в день " + WEEK[i].d);
+    const fresh = ok.filter(d => !used.has(d.id));
+    const d = shuffle(fresh.length ? fresh : ok)[0];
+    used.add(d.id);
+    return d.id;
+  };
+  // Порция заготовки; курица иногда превращается в блюдо из неё (кесадилья, шаурма)
+  const batch = (id, k) => {
+    const alt = Object.keys(USES).filter(u => USES[u] === id && dish(u).cats.includes(SLOT_CAT[k]) && !used.has(u));
+    if (alt.length && Math.random() < 0.35) { const u = shuffle(alt)[0]; used.add(u); return u; }
+    return id;
+  };
+  const main = { 0: [A, null], 1: [B, null], 2: [A, B], 3: [null, A], 4: [B, A], 5: [A, B], 6: [null, B] };
+  const next = WEEK.map((w, i) => {
+    const day = {};
+    day.b = pick(i, "b");
+    const [l, dn] = main[i];
+    day.l = l ? (i < 2 ? l : batch(l, "l")) : pick(i, "l");
+    // Ужин выходного: что-то ресторанное или сытное, а не лёгкий салат
+    day.dn = dn ? batch(dn, "dn") : pick(i, "dn", d => d.tags.some(t => ["ресторанное", "выходные", "сытное"].includes(t)));
+    day.s = pick(i, "s", d => d.id !== day.b);
+    return day;
+  });
+  return next;
+}
+function batchOf(id) { return USES[id] || (dish(id).prep ? id : null); }
+
+// Подпись над блюдом: откуда оно берётся в этот день
+function slotNote(i, k) {
+  const id = plan[i][k], d = dish(id), b = batchOf(id);
+  if (KEEP[id]) return "заготовка · " + KEEP[id];
+  if (b) {
+    const from = i < 2 ? "свежая заготовка" : i >= 5 ? "из морозилки" : "из холодильника";
+    return USES[id] ? from + " · порция «" + dish(b).name.split(/[,(]/)[0] + "»" : from;
+  }
+  return i < 2 ? "" : "готовишь сам";
+}
+
+function swapSelect(i, k) {
+  const cat = SLOT_CAT[k], cur = plan[i][k];
+  const list = DISHES.filter(d => d.cats.includes(cat));
+  const opt = d => `<option value="${d.id}" ${d.id === cur ? "disabled" : ""}>${esc(d.name)} · ${esc(d.time)}${d.id === cur ? " (сейчас)" : ""}</option>`;
+  const good = list.filter(d => fits(d, i, k)), slow = list.filter(d => !fits(d, i, k));
+  return `<select class="swap" data-day="${i}" data-slot="${k}" aria-label="Заменить: ${SLOT_LABEL[k].toLowerCase()}, ${WEEK[i].d}">
+    <option value="" selected disabled>↻ Заменить на…</option>
+    <optgroup label="${i < 2 ? "Выходной: подходит всё" : "Успеешь в этот день"}">${good.map(opt).join("")}</optgroup>
+    ${slow.length ? `<optgroup label="Дольше, лучше на выходные">${slow.map(opt).join("")}</optgroup>` : ""}
+  </select>`;
+}
+
+// Сколько порций заготовок на Чт и Пт: их достают из морозилки в среду
+function freezerCount() {
+  let n = 0;
+  [5, 6].forEach(i => SLOTS.forEach(([k]) => {
+    const id = plan[i][k];
+    if (batchOf(id) && !KEEP[id]) n++;
+  }));
+  return n;
+}
+function dayNotes(i) {
+  const w = WEEK[i];
+  let html = w.cook ? `<div class="note cook">${esc(w.cook)}</div>` : "";
+  if (i === 4) {
+    const n = freezerCount();
+    if (n) html += `<div class="note">⏰ Вечером переложи ${n} ${plural(n, "контейнер", "контейнера", "контейнеров")} из морозилки в холодильник: на четверг и пятницу.</div>`;
+  }
+  return html;
+}
+
+/* --- Tabs --- */
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function selectTab(tab, focus) {
+  tabs.forEach(t => {
+    const on = t === tab;
+    t.setAttribute("aria-selected", on);
+    t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+  });
+  if (focus) tab.focus();
+  history.replaceState(null, "", "#" + tab.id.replace("tab-", ""));
+  window.scrollTo(0, 0);
+}
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => selectTab(t));
+  t.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight") selectTab(tabs[(i + 1) % tabs.length], true);
+    if (e.key === "ArrowLeft") selectTab(tabs[(i - 1 + tabs.length) % tabs.length], true);
+  });
+});
+
+/* --- Today --- */
+let dayIdx = WEEK.findIndex(w => w.js === new Date().getDay());
+function renderToday() {
+  const w = WEEK[dayIdx];
+  const isToday = w.js === new Date().getDay();
+  const row = ([k, label]) => `<div class="meal-row"><div class="label">${label}</div>
+    <div class="options">${card(plan[dayIdx][k], slotNote(dayIdx, k))}${swapSelect(dayIdx, k)}</div></div>`;
+  document.getElementById("p-today").innerHTML = `
+    <div class="dayflip">
+      <button id="prev" aria-label="Предыдущий день">‹</button>
+      <div class="title"><h2>${w.d}</h2><small>${isToday ? "сегодня" : "&nbsp;"}</small></div>
+      <button id="next" aria-label="Следующий день">›</button>
+    </div>
+    ${planWarning ? `<div class="note">${esc(planWarning)}</div>` : ""}
+    ${dayNotes(dayIdx)}
+    <div class="meals">${SLOTS.map(row).join("")}</div>
+    <p class="wake"><button class="btn" id="wake">Не гасить экран</button> <span id="wake-state"></span></p>`;
+  document.getElementById("prev").onclick = () => { dayIdx = (dayIdx + 6) % 7; renderToday(); };
+  document.getElementById("next").onclick = () => { dayIdx = (dayIdx + 1) % 7; renderToday(); };
+  document.getElementById("wake").onclick = keepAwake;
+}
+
+/* Swipe left/right on Today (не на выпадающем списке) */
+let touchX = null;
+document.getElementById("p-today").addEventListener("touchstart", e => {
+  touchX = e.target.closest("select") ? null : e.touches[0].clientX;
+}, { passive: true });
+document.getElementById("p-today").addEventListener("touchend", e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  touchX = null;
+  if (Math.abs(dx) < 60) return;
+  dayIdx = (dayIdx + (dx < 0 ? 1 : 6)) % 7;
+  renderToday();
+});
+
+let wakeLock = null;
+async function keepAwake() {
+  const state = document.getElementById("wake-state");
+  if (!("wakeLock" in navigator)) {
+    state.textContent = "Этот браузер не умеет держать экран. Включи «не выключать экран» в настройках планшета.";
+    return;
+  }
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    state.textContent = "Экран не погаснет, пока страница открыта.";
+    wakeLock.addEventListener("release", () => { state.textContent = "Экран снова гаснет как обычно."; });
+  } catch (err) {
+    state.textContent = "Не получилось: " + err.message;
+  }
+}
+
+/* --- Week --- */
+function renderWeek() {
+  const todayJs = new Date().getDay();
+  const cell = (i, [k, label]) => {
+    const d = dish(plan[i][k]), note = slotNote(i, k);
+    return `<div class="wmeal"><small>${label}</small>
+      <button class="linkish" data-dish="${d.id}">${esc(d.name)}</button>
+      ${note ? `<span class="src">${esc(note)}</span>` : ""}${swapSelect(i, k)}</div>`;
+  };
+  const changed = localStorage.getItem(PLAN_KEY) && localStorage.getItem(PLAN_KEY) !== "{}";
+  document.getElementById("p-week").innerHTML = `
+    <h2>Неделя</h2>
+    <div class="shop-bar"><p class="sub" style="margin:0">Нажми на блюдо: состав и рецепт. Под каждым блюдом список для замены, закуп пересчитается сам.</p>
+      <span class="week-btns"><button class="btn" id="plan-random">🎲 Случайная неделя</button>
+      ${changed ? `<button class="btn" id="plan-reset">Вернуть исходную неделю</button>` : ""}</span></div>
+    ${planWarning ? `<div class="note">${esc(planWarning)}</div>` : ""}
+    <div class="week">${WEEK.map((w, i) => `
+      <div class="wday ${w.js === todayJs ? "today" : ""}">
+        <div class="wday-head"><b>${w.d}</b><span>${w.js === todayJs ? "сегодня" : ""}</span></div>
+        ${dayNotes(i)}
+        <div class="wmeals">${SLOTS.map(s => cell(i, s)).join("")}</div>
+      </div>`).join("")}
+    </div>`;
+  document.getElementById("plan-random").onclick = () => {
+    if (changed && !confirm("Собрать новую случайную неделю? Текущие замены пропадут.")) return;
+    plan = randomWeek();
+    planWarning = "";
+    savePlan();
+    renderPlanDependent();
+  };
+  const r = document.getElementById("plan-reset");
+  if (r) r.onclick = () => {
+    if (!confirm("Вернуть исходное меню на неделю? Твои замены пропадут.")) return;
+    localStorage.removeItem(PLAN_KEY);
+    plan = loadPlan();
+    renderPlanDependent();
+  };
+}
+
+// Замена блюда из выпадающего списка (Сегодня и Неделя)
+document.addEventListener("change", e => {
+  const s = e.target.closest("select.swap");
+  if (!s || !s.value) return;
+  const i = +s.dataset.day, k = s.dataset.slot;
+  plan[i][k] = dish(s.value).id;
+  planWarning = "";
+  savePlan();
+  const y = window.scrollY;
+  renderPlanDependent();
+  window.scrollTo(0, y);
+});
+function renderPlanDependent() { renderToday(); renderWeek(); renderShop(); renderPlan(); }
+
+/* --- Bought products → dishes --- */
+const SHOP_KEY = "kitchen-menu-bought";
+function loadShop() {
+  const raw = localStorage.getItem(SHOP_KEY);
+  return raw ? new Set(JSON.parse(raw)) : new Set();
+}
+function missingFor(id, bought) {
+  return dish(id).needs.filter(p => !bought.has(p)).map(shortName);
+}
+
+/* --- Dishes catalog --- */
+let fCat = "all";
+let fBought = false;
+const fTags = new Set();
+let fQuery = "";
+const norm = t => t.toLowerCase().replace(/ё/g, "е");
+// A query word drops its vowel ending and must start a word of the dish, so "лосось" finds "лосося"
+// and "гранат" finds "граната" but not "грана падано".
+const words = t => norm(t).split(/[^а-яa-z0-9]+/).filter(Boolean);
+const stems = q => words(q).map(w => w.length > 3 ? w.replace(/[аеиоуыэюяьй]{1,2}$/, "") : w);
+const dishWords = d => words([d.name, ...d.ingr.map(i => i[0]), ...d.needs.map(p => PRODUCTS[p][0])].join(" "));
+function renderDishes() {
+  const bought = loadShop();
+  const allTags = [...new Set(DISHES.flatMap(d => d.tags))].sort((a, b) => a.localeCompare(b, "ru"));
+  const list = DISHES.filter(d =>
+    (fCat === "all" || d.cats.includes(fCat)) && [...fTags].every(t => d.tags.includes(t)) &&
+    (!fBought || missingFor(d.id, bought).length === 0) &&
+    stems(fQuery).every(st => dishWords(d).some(w => w.startsWith(st))));
+  const catChips = [["all", "Все · " + DISHES.length], ...Object.entries(CATS)].map(([k, v]) =>
+    `<button class="chip" data-cat="${k}" aria-pressed="${fCat === k}">${v}</button>`).join("");
+  const tagChips = allTags.map(t =>
+    `<button class="chip" data-tag="${esc(t)}" aria-pressed="${fTags.has(t)}">${esc(t)}</button>`).join("");
+  const groups = (fCat === "all" ? Object.keys(CATS) : [fCat]).map(c => {
+    const items = list.filter(d => d.cats.includes(c));
+    if (!items.length) return "";
+    return `<h3>${CATS[c]} · ${items.length}</h3><div class="grid">${items.map(d => card(d.id)).join("")}</div>`;
+  }).join("");
+  const emptyText = fBought && bought.size === 0
+    ? "Ты ещё ничего не отметил во вкладке «Закуп»."
+    : fQuery ? `Нет блюд с «${esc(fQuery)}» при этих фильтрах.` : "Нет блюд с такими фильтрами. Сними один из них.";
+  document.getElementById("p-dishes").innerHTML = `
+    <h2>Блюда</h2>
+    <p class="sub">Выбери приём пищи и теги. Нажми на карточку: состав и рецепт. Поставить блюдо в меню можно во вкладке «Неделя».</p>
+    <div class="filters">
+      <input class="search" id="dish-search" type="search" placeholder="Поиск по продуктам: фарш, лосось, нут…"
+        value="${esc(fQuery)}" aria-label="Поиск по продуктам и названию">
+      <div class="chips" aria-label="Приём пищи">${catChips}
+        <button class="chip chip-bought" data-bought="1" aria-pressed="${fBought}">✓ Из купленного</button></div>
+      <div class="chips" aria-label="Теги">${tagChips}</div>
+    </div>
+    ${groups || `<p class="empty">${emptyText}</p>`}`;
+}
+document.getElementById("p-dishes").addEventListener("click", e => {
+  const c = e.target.closest(".chip");
+  if (!c) return;
+  if (c.dataset.cat) fCat = c.dataset.cat;
+  if (c.dataset.tag) fTags.has(c.dataset.tag) ? fTags.delete(c.dataset.tag) : fTags.add(c.dataset.tag);
+  if (c.dataset.bought) fBought = !fBought;
+  renderDishes();
+});
+document.getElementById("p-dishes").addEventListener("input", e => {
+  if (e.target.id !== "dish-search") return;
+  fQuery = e.target.value;
+  const pos = e.target.selectionStart;
+  renderDishes();
+  const box = document.getElementById("dish-search");
+  box.focus(); box.setSelectionRange(pos, pos);
+});
+
+/* --- Закуп считается из меню недели --- */
+function shopNeeds() {
+  const need = new Map(); // продукт → { dishes: Set, grams, portions }
+  const add = (p, name) => {
+    if (!need.has(p)) need.set(p, { dishes: new Set(), grams: 0, portions: 0 });
+    need.get(p).dishes.add(name);
+  };
+  const addDish = d => d.needs.forEach(p => add(p, d.name.split(/[,(]/)[0]));
+  const addMain = id => {
+    if (!MAIN[id]) return;
+    const [p, g] = MAIN[id];
+    need.get(p).grams += g;
+    need.get(p).portions += 1;
+  };
+  plan.forEach(day => SLOTS.forEach(([k]) => {
+    const d = dish(day[k]);
+    addDish(d);
+    if (USES[d.id]) { addDish(dish(USES[d.id])); addMain(USES[d.id]); }
+    addMain(d.id);
+    (TOPPING_FOR[d.id] || []).forEach(t => addDish(dish(t)));
+  }));
+  return need;
+}
+const kg = g => String(Math.ceil(g / 100) / 10).replace(".", ",") + " кг";
+
+let shopView = "list";
+function cookableHtml(bought) {
+  const rows = DISHES.map(d => ({ d, miss: missingFor(d.id, bought) }));
+  const ready = rows.filter(r => r.miss.length === 0);
+  const almost = rows.filter(r => r.miss.length > 0 && r.miss.length <= 2)
+    .sort((a, b) => a.miss.length - b.miss.length);
+  if (bought.size === 0) {
+    return `<p class="empty">Отметь купленные продукты во вкладке «Список», и здесь появятся блюда, которые из них готовятся.</p>`;
+  }
+  return `
+    <h3>Можно готовить · ${ready.length}</h3>
+    ${ready.length ? `<div class="grid">${ready.map(r => card(r.d.id)).join("")}</div>`
+      : `<p class="empty">Пока ни для одного блюда не куплено всё нужное.</p>`}
+    ${almost.length ? `<h3>Почти: не хватает 1–2 продуктов</h3>
+      <div class="grid">${almost.map(r => card(r.d.id, "Не хватает: " + r.miss.join(", "))).join("")}</div>` : ""}
+    <p class="sub" style="margin-top:16px">Масло, соль, мёд и специи из «Проверь дома» считаются, что есть.</p>`;
+}
+function renderShop() {
+  const bought = loadShop();
+  const need = shopNeeds();
+  const ids = [...need.keys()];
+  const boughtCount = ids.filter(p => bought.has(p)).length;
+  const readyCount = DISHES.filter(d => missingFor(d.id, bought).length === 0).length;
+  const item = (id, what, qty, sub) => {
+    const on = bought.has(id);
+    return `<label class="shop-item ${on ? "done" : ""}">
+      <input type="checkbox" data-key="${id}" ${on ? "checked" : ""}>
+      <span><span class="what">${esc(what)}</span>${qty ? ` <span class="qty">· ${esc(qty)}</span>` : ""}
+      ${sub ? `<br><span class="opt">${esc(sub)}</span>` : ""}</span></label>`;
+  };
+  const list = Object.entries(GROUPS).map(([g, title]) => {
+    const inGroup = Object.keys(PRODUCTS).filter(p => PRODUCTS[p][2] === g && need.has(p));
+    if (!inGroup.length) return "";
+    return `<div class="shop-group"><h3>${esc(title)}</h3>${inGroup.map(p => {
+      const n = need.get(p), names = [...n.dishes];
+      const qty = n.grams ? kg(n.grams) + " · " + n.portions + " " + plural(n.portions, "порция", "порции", "порций") : PRODUCTS[p][1];
+      const sub = "для: " + names.slice(0, 3).join(", ") + (names.length > 3 ? " и ещё " + (names.length - 3) : "");
+      return item(p, PRODUCTS[p][0], qty, sub);
+    }).join("")}</div>`;
+  }).join("") + `<div class="shop-group"><h3>Проверь дома</h3>${HOME.map(([id, what]) => item(id, what, "", "")).join("")}</div>`;
+  document.getElementById("p-shop").innerHTML = `
+    <h2>Закуп</h2>
+    <div class="shop-bar"><p class="sub" style="margin:0">Список собран из меню недели: заменишь блюдо, список изменится. Куплено ${boughtCount} из ${ids.length}.</p>
+      <button class="btn" id="shop-reset">Новая неделя: снять все</button></div>
+    <div class="chips" role="group" aria-label="Вид" style="margin:8px 0 4px">
+      <button class="chip" data-view="list" aria-pressed="${shopView === "list"}">Список</button>
+      <button class="chip" data-view="cook" aria-pressed="${shopView === "cook"}">Что приготовить · ${readyCount}</button>
+    </div>
+    ${shopView === "list" ? list : cookableHtml(bought)}`;
+  document.getElementById("shop-reset").onclick = () => {
+    if (confirm("Снять все галочки?")) { localStorage.removeItem(SHOP_KEY); renderShop(); renderDishes(); }
+  };
+}
+document.getElementById("p-shop").addEventListener("click", e => {
+  const v = e.target.closest("[data-view]");
+  if (!v) return;
+  shopView = v.dataset.view;
+  renderShop();
+});
+document.getElementById("p-shop").addEventListener("change", e => {
+  const k = e.target.dataset.key;
+  if (!k) return;
+  const bought = loadShop();
+  e.target.checked ? bought.add(k) : bought.delete(k);
+  localStorage.setItem(SHOP_KEY, JSON.stringify([...bought]));
+  const y = window.scrollY;
+  renderShop(); renderDishes();
+  window.scrollTo(0, y);
+});
+
+/* --- Plan --- */
+const SHORT = WEEK.map(w => w.short);
+function batchesHtml() {
+  const m = new Map(); // заготовка → [{i, k}]
+  plan.forEach((day, i) => SLOTS.forEach(([k]) => {
+    const b = batchOf(day[k]);
+    if (!b) return;
+    if (!m.has(b)) m.set(b, []);
+    m.get(b).push({ i, k });
+  }));
+  const extra = new Set();
+  plan.forEach(day => SLOTS.forEach(([k]) => (TOPPING_FOR[day[k]] || []).forEach(t => extra.add(t))));
+  if (!m.size && !extra.size) return `<p class="empty">В меню нет заготовок: всё готовится в день еды.</p>`;
+  const rows = [...m.entries()].map(([b, slots]) => {
+    const d = dish(b), n = slots.length;
+    const fridge = slots.filter(s => s.i >= 2 && s.i < 5).length, freezer = slots.filter(s => s.i >= 5).length;
+    const where = KEEP[b] ? KEEP[b]
+      : [fridge && "в холодильник " + fridge, freezer && "в морозилку " + freezer].filter(Boolean).join(", ") || "съешь в выходные";
+    const meat = MAIN[b] ? " · " + shortName(MAIN[b][0]).toLowerCase() + " " + kg(MAIN[b][1] * n) : "";
+    return `<tr><td><button class="linkish" data-dish="${b}">${esc(d.name)}</button></td>
+      <td>${KEEP[b] ? "партия: " + esc(d.serves) : n + " " + plural(n, "порция", "порции", "порций")}${meat}<br><small>${slots.map(s => SHORT[s.i] + " " + SLOT_LABEL[s.k].toLowerCase()).join(", ")}</small></td>
+      <td>${esc(where)}</td></tr>`;
+  }).join("");
+  const big = [...m.keys()].filter(b => MAIN[b]).length;
+  return `<table class="store"><thead><tr><th>Заготовка</th><th>Сколько и когда</th><th>Куда</th></tr></thead><tbody>${rows}</tbody></table>
+    ${big > 2 ? `<div class="note" style="margin-top:12px">Это ${big} мясные заготовки. Больше двух займут всю субботу и не влезут в холодильник: замени одну на быстрое блюдо.</div>` : ""}
+    <p class="sub" style="margin-top:12px">Рецепты заготовок написаны на 5 порций: пересчитай по весу мяса.</p>
+    ${extra.size ? `<h3>Мелочи на неделю</h3><div class="grid">${[...extra].map(id => card(id)).join("")}</div>` : ""}`;
+}
+function renderPlan() {
+  const ol = a => `<ol class="steps">${a.map(s => `<li>${esc(s)}</li>`).join("")}</ol>`;
+  document.getElementById("p-plan").innerHTML = `
+    <h2>Готовка</h2>
+    <p class="sub">Заготовки посчитаны по меню недели. Всё тяжёлое в субботу, воскресенье лёгкое.</p>
+    <h3>Заготовки на эту неделю</h3>${batchesHtml()}
+    <h3>Суббота</h3>${ol(PLAN_TEXT.sat)}
+    <h3>Воскресенье</h3>${ol(PLAN_TEXT.sun)}
+    <h3>Если не успеваешь</h3>${ol(PLAN_TEXT.late)}
+    <h3>Про массу</h3>${ol(PLAN_TEXT.mass)}`;
+}
+
+/* --- Dialog --- */
+const dlg = document.getElementById("dlg");
+function recipeHtml(d, bought) {
+  const buy = bought
+    ? `<h3>Из закупа</h3><p class="buy">${d.needs.map(p => bought.has(p)
+        ? `<span class="have">✓ ${esc(shortName(p))}</span>` : `<span class="miss">${esc(shortName(p))}</span>`).join(" ")}</p>`
+    : "";
+  return `${bought ? photoHtml(d) : ""}${buy}<h3>Состав <small style="font:400 15px var(--sans);color:var(--muted)">· ${esc(d.serves)}</small></h3>
+    <ul class="ingr">${d.ingr.map(([n, q]) => `<li><span>${esc(n)}</span><span>${esc(q)}</span></li>`).join("")}</ul>
+    <h3>Как готовить</h3>
+    <ol class="steps">${d.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+    ${d.tip ? `<div class="tip">${esc(d.tip)}</div>` : ""}`;
+}
+function factsHtml(d) {
+  return `<span><b>${esc(d.time)}</b></span>
+    <span>~<b>${d.kcal}</b> ккал${d.kcalNote ? " " + esc(d.kcalNote) : " на порцию"}</span>
+    ${d.protein ? `<span><b>${d.protein} г</b> белка</span>` : ""}
+    <span>${d.cats.map(c => CATS[c]).join(" · ")}</span>`;
+}
+function openDish(id) {
+  const d = dish(id);
+  document.getElementById("dlg-title").textContent = d.name;
+  document.getElementById("dlg-facts").innerHTML = factsHtml(d);
+  document.getElementById("dlg-tags").innerHTML = d.tags.map(tagHtml).join("");
+  document.getElementById("dlg-body").innerHTML = recipeHtml(d, loadShop());
+  dlg.showModal();
+  dlg.scrollTop = 0;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-dish]");
+  if (b) openDish(b.dataset.dish);
+});
+document.getElementById("dlg-close").onclick = () => dlg.close();
+dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+/* --- Print cards --- */
+document.getElementById("print-cards").innerHTML = DISHES.map(d => `
+  <div class="pcard"><h2>${esc(d.name)}</h2><div class="facts">${factsHtml(d)}</div>
+  <div class="tags">${d.tags.map(tagHtml).join("")}</div>${recipeHtml(d, null)}</div>`).join("");
+
+/* --- Start --- */
+renderToday(); renderWeek(); renderDishes(); renderShop(); renderPlan();
+const start = document.getElementById("tab-" + location.hash.slice(1));
+if (start) selectTab(start);
+</script>
+</body>
+</html>
