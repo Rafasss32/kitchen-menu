@@ -1209,16 +1209,21 @@ const DISHES = [
 
 /* Неделя по умолчанию. Индекс дня: 0 = суббота … 6 = пятница. */
 const SLOTS = [["b", "Завтрак", "breakfast"], ["l", "Обед", "lunch"], ["dn", "Ужин", "dinner"], ["s", "Перекус", "snack"]];
+// Слоты дня: в офисные дни обеда нет (обед на работе), и в закуп он не попадает
+const daySlots = i => SLOTS.filter(([k]) => !(k === "l" && WEEK[i].office));
 const WEEK = [
   { d: "Суббота", short: "Сб", js: 6, cook: "День заготовок. План во вкладке «Готовка».",
     def: { b: "shakshuka", l: "chicken", dn: "steak", s: "parfait" } },
   { d: "Воскресенье", short: "Вс", js: 0, cook: "Свежий ужин и то, что стоит всю неделю: соусы, орехи, яйца.",
     def: { b: "banana-pancakes", l: "beef", dn: "salmon", s: "fruit-salad" } },
-  { d: "Понедельник", short: "Пн", js: 1, def: { b: "eggs", l: "chicken", dn: "beef", s: "yogurt" } },
+  { d: "Понедельник", short: "Пн", js: 1, office: true, cook: "Офис: обедаешь на работе.",
+    def: { b: "eggs", dn: "beef", s: "yogurt" } },
   { d: "Вторник", short: "Вт", js: 2, online: true, cook: "Онлайн-день: на обед есть час.",
     def: { b: "omelette", l: "carbonara", dn: "chicken", s: "pb-toast" } },
-  { d: "Среда", short: "Ср", js: 3, def: { b: "tvorog", l: "chicken", dn: "beef", s: "boiled-eggs" } },
-  { d: "Четверг", short: "Чт", js: 4, def: { b: "sandwich", l: "beef", dn: "chicken", s: "fruit-salad" } },
+  { d: "Среда", short: "Ср", js: 3, office: true, cook: "Офис: обедаешь на работе.",
+    def: { b: "tvorog", dn: "beef", s: "boiled-eggs" } },
+  { d: "Четверг", short: "Чт", js: 4, office: true, cook: "Офис: обедаешь на работе.",
+    def: { b: "sandwich", dn: "chicken", s: "fruit-salad" } },
   { d: "Пятница", short: "Пт", js: 5, online: true, cook: "Онлайн-день: на обед есть час.",
     def: { b: "salmon-toast", l: "gambas", dn: "beef", s: "yogurt" } },
 ];
@@ -1286,7 +1291,7 @@ function dish(id) {
   Object.keys(KEEP).forEach(dish);
   Object.entries(MAIN).forEach(([id, [p]]) => { if (!dish(id).needs.includes(p)) throw new Error("MAIN «" + id + "»: продукта " + p + " нет в needs"); });
   Object.values(PRODUCTS).forEach(([, , g]) => { if (!GROUPS[g]) throw new Error("Неизвестный отдел " + g); });
-  WEEK.forEach(w => SLOTS.forEach(([k, , cat]) => {
+  WEEK.forEach((w, i) => daySlots(i).forEach(([k, , cat]) => {
     if (!dish(w.def[k]).cats.includes(cat)) throw new Error(w.d + ": «" + w.def[k] + "» не подходит в " + cat);
   }));
 })();
@@ -1331,7 +1336,7 @@ function loadPlan() {
   const lost = [];
   const plan = WEEK.map((w, i) => {
     const day = {};
-    SLOTS.forEach(([k, , cat]) => {
+    daySlots(i).forEach(([k, , cat]) => {
       const id = saved[i] && saved[i][k];
       if (id && byId[id] && byId[id].cats.includes(cat)) day[k] = id;
       else { if (id) lost.push(id); day[k] = w.def[k]; }
@@ -1344,7 +1349,7 @@ function loadPlan() {
 let plan = loadPlan();
 function savePlan() {
   const diff = {};
-  plan.forEach((day, i) => SLOTS.forEach(([k]) => {
+  plan.forEach((day, i) => daySlots(i).forEach(([k]) => {
     if (day[k] !== WEEK[i].def[k]) (diff[i] = diff[i] || {})[k] = day[k];
   }));
   localStorage.setItem(PLAN_KEY, JSON.stringify(diff));
@@ -1380,12 +1385,13 @@ function randomWeek() {
     if (alt.length && Math.random() < 0.35) { const u = shuffle(alt)[0]; used.add(u); return u; }
     return id;
   };
-  const main = { 0: [A, null], 1: [B, null], 2: [A, B], 3: [null, A], 4: [B, A], 5: [A, B], 6: [null, B] };
+  // Пн, Ср, Чт без обеда (офис): заготовки идут на ужин
+  const main = { 0: [A, null], 1: [B, null], 2: [null, B], 3: [null, A], 4: [null, A], 5: [null, B], 6: [null, B] };
   const next = WEEK.map((w, i) => {
     const day = {};
     day.b = pick(i, "b");
     const [l, dn] = main[i];
-    day.l = l ? (i < 2 ? l : batch(l, "l")) : pick(i, "l");
+    if (!w.office) day.l = l ? (i < 2 ? l : batch(l, "l")) : pick(i, "l");
     // Ужин выходного: что-то ресторанное или сытное, а не лёгкий салат
     day.dn = dn ? batch(dn, "dn") : pick(i, "dn", d => d.tags.some(t => ["ресторанное", "выходные", "сытное"].includes(t)));
     day.s = pick(i, "s", d => d.id !== day.b);
@@ -1421,7 +1427,7 @@ function swapSelect(i, k) {
 // Сколько порций заготовок на Чт и Пт: их достают из морозилки в среду
 function freezerCount() {
   let n = 0;
-  [5, 6].forEach(i => SLOTS.forEach(([k]) => {
+  [5, 6].forEach(i => daySlots(i).forEach(([k]) => {
     const id = plan[i][k];
     if (batchOf(id) && !KEEP[id]) n++;
   }));
@@ -1473,7 +1479,7 @@ function renderToday() {
     </div>
     ${planWarning ? `<div class="note">${esc(planWarning)}</div>` : ""}
     ${dayNotes(dayIdx)}
-    <div class="meals">${SLOTS.map(row).join("")}</div>
+    <div class="meals">${daySlots(dayIdx).map(row).join("")}</div>
     <p class="wake"><button class="btn" id="wake">Не гасить экран</button> <span id="wake-state"></span></p>`;
   document.getElementById("prev").onclick = () => { dayIdx = (dayIdx + 6) % 7; renderToday(); };
   document.getElementById("next").onclick = () => { dayIdx = (dayIdx + 1) % 7; renderToday(); };
@@ -1530,7 +1536,7 @@ function renderWeek() {
       <div class="wday ${w.js === todayJs ? "today" : ""}">
         <div class="wday-head"><b>${w.d}</b><span>${w.js === todayJs ? "сегодня" : ""}</span></div>
         ${dayNotes(i)}
-        <div class="wmeals">${SLOTS.map(s => cell(i, s)).join("")}</div>
+        <div class="wmeals">${daySlots(i).map(s => cell(i, s)).join("")}</div>
       </div>`).join("")}
     </div>`;
   document.getElementById("plan-random").onclick = () => {
@@ -1646,7 +1652,7 @@ function shopNeeds() {
     need.get(p).grams += g;
     need.get(p).portions += 1;
   };
-  plan.forEach(day => SLOTS.forEach(([k]) => {
+  plan.forEach((day, i) => daySlots(i).forEach(([k]) => {
     const d = dish(day[k]);
     addDish(d);
     if (USES[d.id]) { addDish(dish(USES[d.id])); addMain(USES[d.id]); }
@@ -1731,14 +1737,14 @@ document.getElementById("p-shop").addEventListener("change", e => {
 const SHORT = WEEK.map(w => w.short);
 function batchesHtml() {
   const m = new Map(); // заготовка → [{i, k}]
-  plan.forEach((day, i) => SLOTS.forEach(([k]) => {
+  plan.forEach((day, i) => daySlots(i).forEach(([k]) => {
     const b = batchOf(day[k]);
     if (!b) return;
     if (!m.has(b)) m.set(b, []);
     m.get(b).push({ i, k });
   }));
   const extra = new Set();
-  plan.forEach(day => SLOTS.forEach(([k]) => (TOPPING_FOR[day[k]] || []).forEach(t => extra.add(t))));
+  plan.forEach((day, i) => daySlots(i).forEach(([k]) => (TOPPING_FOR[day[k]] || []).forEach(t => extra.add(t))));
   if (!m.size && !extra.size) return `<p class="empty">В меню нет заготовок: всё готовится в день еды.</p>`;
   const rows = [...m.entries()].map(([b, slots]) => {
     const d = dish(b), n = slots.length;
