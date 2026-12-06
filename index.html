@@ -1546,38 +1546,46 @@ function fits(d, i, k) {
   if (cat === "lunch" && WEEK[i].online) return d.mins <= 30;
   return d.mins <= 15;
 }
-// Случайная неделя: 2 заготовки на будни (как в исходной неделе), остальное случайно из того, что успеешь
+// Случайная неделя: 2 заготовки на будни (как в исходной неделе), остальное случайно из того, что успеешь.
+// С okFn берёт только подходящие блюда (например, из купленного); где таких нет, остаётся блюдо из keep.
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function randomWeek() {
-  const mains = shuffle(DISHES.filter(d => d.prep && !isHard(d) && d.cats.includes("lunch") && d.cats.includes("dinner")));
-  if (mains.length < 2) throw new Error("Для случайной недели нужно хотя бы 2 заготовки на обед и ужин");
-  const [A, B] = [mains[0].id, mains[1].id];
+let lastKept = 0;
+function randomWeek(okFn = () => true, keep = null) {
+  const mains = shuffle(DISHES.filter(d => d.prep && !isHard(d) && okFn(d) && d.cats.includes("lunch") && d.cats.includes("dinner")));
+  if (mains.length < 2 && !keep) throw new Error("Для случайной недели нужно хотя бы 2 заготовки на обед и ужин");
+  const A = mains[0] ? mains[0].id : null, B = mains[1] ? mains[1].id : A;
   const used = new Set();
-  // Берёт случайное блюдо слота, сначала из тех, что ещё не стоят в этой неделе
+  lastKept = 0;
+  // Берёт случайное блюдо слота, сначала из тех, что ещё не стоят в этой неделе; null, если подходящих нет
   const pick = (i, k, extra = () => true) => {
-    const ok = DISHES.filter(d => d.cats.includes(SLOT_CAT[k]) && !d.prep && !USES[d.id] && fits(d, i, k) && extra(d));
-    if (!ok.length) throw new Error("Нет блюд для слота " + k + " в день " + WEEK[i].d);
+    const ok = DISHES.filter(d => d.cats.includes(SLOT_CAT[k]) && !d.prep && !USES[d.id] && fits(d, i, k) && okFn(d) && extra(d));
+    if (!ok.length) {
+      if (!keep) throw new Error("Нет блюд для слота " + k + " в день " + WEEK[i].d);
+      return null;
+    }
     const fresh = ok.filter(d => !used.has(d.id));
     const d = shuffle(fresh.length ? fresh : ok)[0];
     used.add(d.id);
     return d.id;
   };
+  const orKeep = (id, i, k) => { if (id) return id; lastKept++; return keep[i][k]; };
   // Порция заготовки; курица иногда превращается в блюдо из неё (кесадилья, шаурма)
   const batch = (id, k) => {
-    const alt = Object.keys(USES).filter(u => USES[u] === id && dish(u).cats.includes(SLOT_CAT[k]) && !used.has(u));
+    const alt = Object.keys(USES).filter(u => USES[u] === id && dish(u).cats.includes(SLOT_CAT[k]) && okFn(dish(u)) && !used.has(u));
     if (alt.length && Math.random() < 0.35) { const u = shuffle(alt)[0]; used.add(u); return u; }
     return id;
   };
   // Пн, Ср, Чт без обеда (офис): заготовки идут на ужин
   const main = { 0: [A, null], 1: [B, null], 2: [null, B], 3: [null, A], 4: [null, A], 5: [null, B], 6: [null, B] };
+  const hearty = d => d.tags.some(t => ["выходные", "сытное"].includes(t));
   const next = WEEK.map((w, i) => {
     const day = {};
-    day.b = pick(i, "b");
+    day.b = orKeep(pick(i, "b"), i, "b");
     const [l, dn] = main[i];
-    if (!w.office) day.l = l ? (i < 2 ? l : batch(l, "l")) : pick(i, "l");
+    if (!w.office) day.l = orKeep(l ? (i < 2 ? l : batch(l, "l")) : pick(i, "l"), i, "l");
     // Ужин выходного: что-то сытное, а не лёгкий салат
-    day.dn = dn ? batch(dn, "dn") : pick(i, "dn", d => d.tags.some(t => ["выходные", "сытное"].includes(t)));
-    day.s = pick(i, "s", d => d.id !== day.b);
+    day.dn = orKeep(dn ? batch(dn, "dn") : (pick(i, "dn", hearty) || (keep && pick(i, "dn"))), i, "dn");
+    day.s = orKeep(pick(i, "s", d => d.id !== day.b), i, "s");
     return day;
   });
   return next;
@@ -1713,6 +1721,7 @@ function renderWeek() {
     <h2>Неделя</h2>
     <div class="shop-bar"><p class="sub" style="margin:0">Нажми на блюдо: состав и рецепт. Под каждым блюдом список для замены, закуп пересчитается сам.</p>
       <span class="week-btns"><button class="btn" id="plan-random">🎲 Случайная неделя</button>
+      <button class="btn" id="plan-from-shop">🛒 Неделя по закупу</button>
       ${changed ? `<button class="btn" id="plan-reset">Вернуть исходную неделю</button>` : ""}</span></div>
     ${planWarning ? `<div class="note">${esc(planWarning)}</div>` : ""}
     <div class="week">${WEEK.map((w, i) => `
@@ -1722,6 +1731,7 @@ function renderWeek() {
         <div class="wmeals">${daySlots(i).map(s => cell(i, s)).join("")}</div>
       </div>`).join("")}
     </div>`;
+  document.getElementById("plan-from-shop").onclick = () => buildWeekFromShop();
   document.getElementById("plan-random").onclick = () => {
     if (changed && !confirm("Собрать новую случайную неделю? Текущие замены пропадут.")) return;
     plan = randomWeek();
@@ -1750,16 +1760,36 @@ document.addEventListener("change", e => {
   renderPlanDependent();
   window.scrollTo(0, y);
 });
+// Неделя только из блюд, для которых куплено всё обязательное; где таких нет, блюдо остаётся прежним
+function buildWeekFromShop() {
+  const bought = loadShop();
+  if (![...bought].some(p => PRODUCTS[p])) { alert("Сначала отметь купленные продукты во вкладке «Закуп»."); return; }
+  if (!confirm("Собрать неделю из купленного? Текущие замены пропадут.")) return;
+  plan = randomWeek(d => missingFor(d.id, bought).length === 0, plan);
+  const total = WEEK.reduce((n, w, i) => n + daySlots(i).length, 0);
+  planWarning = lastKept ? `Из купленного не нашлось блюд для ${lastKept} из ${total} приёмов пищи: там остались прежние блюда.` : "";
+  savePlan();
+  renderPlanDependent();
+  selectTab(document.getElementById("tab-week"));
+}
 function renderPlanDependent() { renderToday(); renderWeek(); renderShop(); renderPlan(); }
 
 /* --- Bought products → dishes --- */
 const SHOP_KEY = "kitchen-menu-bought";
+// «Закупаюсь сегодня»: хранит дату; на другой день галочка снимается сама
+const SHOP_TODAY_KEY = "kitchen-menu-shop-today";
+const todayStr = () => new Date().toDateString();
+const todayIdx = () => WEEK.findIndex(w => w.js === new Date().getDay());
+const shopFrom = () => localStorage.getItem(SHOP_TODAY_KEY) === todayStr() ? todayIdx() : 0;
 function loadShop() {
   const raw = localStorage.getItem(SHOP_KEY);
   return raw ? new Set(JSON.parse(raw)) : new Set();
 }
+// Зелень, специи и добавки: без них блюдо всё равно готовится, поэтому они не мешают «Из купленного»
+const OPTIONAL = new Set(["shallot", "rosemary", "dill", "cilantro", "green-onion", "pomegranate", "capers", "olives",
+  "pickles", "wine", "broth", "chili", "cinnamon", "paprika", "cumin"]);
 function missingFor(id, bought) {
-  return dish(id).needs.filter(p => !bought.has(p)).map(shortName);
+  return dish(id).needs.filter(p => !bought.has(p) && !OPTIONAL.has(p)).map(shortName);
 }
 
 /* --- Dishes catalog --- */
@@ -1835,7 +1865,8 @@ function shopNeeds() {
     need.get(p).grams += g;
     need.get(p).portions += 1;
   };
-  plan.forEach((day, i) => daySlots(i).forEach(([k]) => {
+  const from = shopFrom();
+  plan.forEach((day, i) => i >= from && daySlots(i).forEach(([k]) => {
     const d = dish(day[k]);
     addDish(d);
     if (USES[d.id]) { addDish(dish(USES[d.id])); addMain(USES[d.id]); }
@@ -1861,7 +1892,7 @@ function cookableHtml(bought) {
       : `<p class="empty">Пока ни для одного блюда не куплено всё нужное.</p>`}
     ${almost.length ? `<h3>Почти: не хватает 1–2 продуктов</h3>
       <div class="grid">${almost.map(r => card(r.d.id, "Не хватает: " + r.miss.join(", "))).join("")}</div>` : ""}
-    <p class="sub" style="margin-top:16px">Масло, соль, мёд и специи из «Проверь дома» считаются, что есть.</p>`;
+    <p class="sub" style="margin-top:16px">Масло, соль, мёд и специи из «Проверь дома» считаются, что есть. Продукты «по желанию» (зелень, специи, каперсы, вино) блюдо не блокируют.</p>`;
 }
 function renderShop() {
   const bought = loadShop();
@@ -1882,7 +1913,7 @@ function renderShop() {
     return `<div class="shop-group"><h3>${esc(title)}</h3>${inGroup.map(p => {
       const n = need.get(p), names = [...n.dishes];
       const qty = n.grams ? kg(n.grams) + " · " + n.portions + " " + plural(n.portions, "порция", "порции", "порций") : PRODUCTS[p][1];
-      const sub = "для: " + names.slice(0, 3).join(", ") + (names.length > 3 ? " и ещё " + (names.length - 3) : "");
+      const sub = (OPTIONAL.has(p) ? "по желанию · " : "") + "для: " + names.slice(0, 3).join(", ") + (names.length > 3 ? " и ещё " + (names.length - 3) : "");
       return item(p, PRODUCTS[p][0], qty, sub);
     }).join("")}</div>`;
   }).join("") + `<div class="shop-group"><h3>Проверь дома</h3>${HOME.map(([id, what]) => item(id, what, "", "")).join("")}</div>`;
@@ -1890,11 +1921,21 @@ function renderShop() {
     <h2>Закуп</h2>
     <div class="shop-bar"><p class="sub" style="margin:0">Список собран из меню недели: заменишь блюдо, список изменится. Куплено ${boughtCount} из ${ids.length}.</p>
       <button class="btn" id="shop-reset">Новая неделя: снять все</button></div>
+    <label class="shop-item shop-today"><input type="checkbox" id="shop-today" ${localStorage.getItem(SHOP_TODAY_KEY) === todayStr() ? "checked" : ""}>
+      <span><span class="what">Закупаюсь сегодня</span><br><span class="opt">${localStorage.getItem(SHOP_TODAY_KEY) === todayStr()
+        ? (todayIdx() === 0 ? "Сегодня суббота: в списке вся неделя." : `Список только с сегодня (${esc(WEEK[todayIdx()].d.toLowerCase())}) до пятницы.`)
+        : "Список на всю неделю, с субботы. Отметь, и в нём останутся только дни с сегодня до пятницы."}</span></span></label>
+    <p style="margin:4px 0 8px"><button class="btn" id="shop-build-week">Построить неделю по закупу</button></p>
     <div class="chips" role="group" aria-label="Вид" style="margin:8px 0 4px">
       <button class="chip" data-view="list" aria-pressed="${shopView === "list"}">Список</button>
       <button class="chip" data-view="cook" aria-pressed="${shopView === "cook"}">Что приготовить · ${readyCount}</button>
     </div>
     ${shopView === "list" ? list : cookableHtml(bought)}`;
+  document.getElementById("shop-today").onchange = e => {
+    e.target.checked ? localStorage.setItem(SHOP_TODAY_KEY, todayStr()) : localStorage.removeItem(SHOP_TODAY_KEY);
+    renderShop();
+  };
+  document.getElementById("shop-build-week").onclick = () => buildWeekFromShop();
   document.getElementById("shop-reset").onclick = () => {
     if (confirm("Снять все галочки?")) { localStorage.removeItem(SHOP_KEY); renderShop(); renderDishes(); }
   };
